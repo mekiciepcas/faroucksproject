@@ -1,0 +1,216 @@
+{
+  "common": {
+    "appName": "Alumni Network 2iE & EIER-ESTHER",
+    "chapter": "Côte d'Ivoire Chapter",
+    "slogan": "Together, let us value our paths for a lasting impact",
+    "loading": "Loading…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "search": "Search",
+    "filter": "Filter",
+    "all": "All",
+    "yes": "Yes",
+    "no": "No",
+    "seeAll": "See all",
+    "comingSoon": "Coming soon",
+    "tbd": "To be voted at the General Assembly",
+    "errorGeneric": "An error occurred. Please try again."
+  },
+  "splash": {
+    "title": "ALUMNI NETWORK OF 2iE AND EIER-ESTHER",
+    "joinCta": "JOIN THE NETWORK",
+    "signInCta": "SIGN IN"
+  },
+  "onboarding": {
+    "skip": "Skip",
+    "getStarted": "Get started",
+    "slide1": {
+      "title": "Welcome to your network",
+      "body": "Reconnect with 2iE & EIER-ESTHER alumni around the world."
+    },
+    "slide2": {
+      "title": "Seize opportunities",
+      "body": "Jobs, projects, internships, and partnerships shared by the community."
+    },
+    "slide3": {
+      "title": "Mentoring and events",
+      "body": "Join general assemblies, gala dinners, webinars, and the mentoring program."
+    },
+    "slide4": {
+      "title": "Your privacy first",
+      "body": "Phone and email are hidden by default. You stay in control."
+    }
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "email": "Email",
+    "password": "Password",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "graduationYear": "Graduation year",
+    "program": "Program",
+    "forgotPassword": "Forgot your password?",
+    "withGoogle": "Continue with Google",
+    "withLinkedIn": "Continue with LinkedIn",
+    "acceptTerms": "I accept the terms of use and the privacy policy",
+    "verifyEmail": "Please check your email to activate your account.",
+    "awaitingApproval": "Your account is awaiting admin approval.",
+    "twoFactor": "6-digit code (2FA)"
+  },
+  "dashboard": {
+    "hello": "Hello {name}",
+    "stats": {
+      "members": "Alumni members",
+      "countries": "Countries represented",
+      "opportunities": "Active opportunities"
+    },
+    "actions": {
+      "profile": "Profile",
+      "directory": "Directory",
+      "opportunities": "Opportunities",
+      "events": "Events",
+      "mentoring": "Mentoring",
+      "payments": "Payments"
+    },
+    "newsTitle": "News",
+    "tabs": {
+      "home": "Home",
+      "directory": "Directory",
+      "opportunities": "Opportunities",
+      "events": "Events",
+      "profile": "Profile"
+    }
+  },
+  "directory": {
+    "title": "Directory",
+    "searchPlaceholder": "Search an alumni…",
+    "filters": {
+      "country": "Country",
+      "sector": "Sector",
+      "year": "Graduation year",
+      "program": "Program",
+      "openToMentoring": "Open to mentoring"
+    },
+    "contact": "Contact",
+    "membersOnly": "Available to members in good standing",
+    "noResults": "No alumni found for these criteria."
+  },
+  "contactRequest": {
+    "title": "Send a message",
+    "subtitle": "Your message will be relayed without revealing your email address.",
+    "placeholder": "Briefly introduce yourself and explain the purpose of contact…",
+    "send": "Send request",
+    "sent": "Request sent."
+  },
+  "opportunities": {
+    "title": "Opportunities",
+    "tabs": { "all": "All", "jobs": "Jobs", "projects": "Projects", "internships": "Internships", "partnerships": "Partnerships" },
+    "post": "Post an opportunity",
+    "relevantForMe": "Relevant for me",
+    "noResults": "No opportunities available right now.",
+    "applyOnSite": "View posting",
+    "shareLinkedin": "Share on LinkedIn",
+    "shareWhatsapp": "Share on WhatsApp"
+  },
+  "events": {
+    "title": "Events",
+    "tabs": { "upcoming": "Upcoming", "past": "Past" },
+    "register": "Register",
+    "registered": "Registered",
+    "addToCalendar": "Add to calendar",
+    "online": "Online",
+    "ticketPrice": "Price",
+    "free": "Free"
+  },
+  "mentoring": {
+    "title": "Mentoring",
+    "stats": "{count} mentors available",
+    "expertise": "Expertise areas",
+    "featuredMentors": "Featured mentors",
+    "becomeMentor": {
+      "title": "Become a mentor",
+      "body": "Share your experience with younger graduates.",
+      "cta": "I register as a mentor"
+    },
+    "findMentor": {
+      "title": "Find a mentor",
+      "body": "Benefit from the expertise of an experienced alumni.",
+      "cta": "I look for a mentor"
+    }
+  },
+  "payments": {
+    "title": "Payments",
+    "membership": {
+      "title": "Annual membership fee",
+      "amount": "{amount} FCFA / year",
+      "tbd": "Amount to be voted at the General Assembly (Sept 19, 2026)",
+      "active": "Active member",
+      "expired": "Renewal required"
+    },
+    "gala": {
+      "title": "Gala dinner",
+      "subtitle": "Network official launch - Nov 28, 2026"
+    },
+    "payNow": "Pay now",
+    "method": {
+      "card": "Credit card",
+      "orange": "Orange Money",
+      "mtn": "MTN Money",
+      "wave": "Wave",
+      "moov": "Moov Money"
+    },
+    "receiptEmailed": "Receipt will be emailed to you.",
+    "history": "Payment history"
+  },
+  "profile": {
+    "title": "Profile",
+    "edit": "Edit my profile",
+    "academic": "Academic background",
+    "professional": "Professional activity",
+    "contact": "Contact info",
+    "privacy": {
+      "title": "Privacy",
+      "phoneVisibility": "Phone visibility",
+      "emailVisibility": "Email visibility",
+      "options": {
+        "ALL": "Visible to all members",
+        "CONNECTIONS": "Connections only",
+        "HIDDEN": "Hidden"
+      },
+      "hiddenByDefault": "Phone and email are hidden by default per GDPR."
+    },
+    "membership": { "active": "Active member", "renewalRequired": "Renewal required" }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "No notifications.",
+    "markAllRead": "Mark all as read"
+  },
+  "admin": {
+    "title": "Admin",
+    "pendingApprovals": "Pending approvals",
+    "members": "Members",
+    "approve": "Approve",
+    "reject": "Reject",
+    "settings": "Settings",
+    "auditLog": "Audit log",
+    "exports": "CSV exports",
+    "collection": "Collection"
+  },
+  "lowBandwidth": {
+    "label": "Low-bandwidth mode",
+    "help": "Reduces image quality and accelerates loading on 2G/3G connections."
+  },
+  "footer": {
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "contact": "Contact"
+  }
+}

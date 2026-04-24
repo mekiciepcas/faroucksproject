@@ -1,0 +1,216 @@
+{
+  "common": {
+    "appName": "Réseau des Alumni 2iE & EIER-ESTHER",
+    "chapter": "Chapitre Côte d'Ivoire",
+    "slogan": "Ensemble, valorisons nos parcours pour un impact durable",
+    "loading": "Chargement…",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "confirm": "Confirmer",
+    "back": "Retour",
+    "next": "Suivant",
+    "previous": "Précédent",
+    "search": "Rechercher",
+    "filter": "Filtrer",
+    "all": "Tout",
+    "yes": "Oui",
+    "no": "Non",
+    "seeAll": "Voir tout",
+    "comingSoon": "Bientôt disponible",
+    "tbd": "À voter en Assemblée Générale",
+    "errorGeneric": "Une erreur est survenue. Veuillez réessayer."
+  },
+  "splash": {
+    "title": "RÉSEAU DES ALUMNI DU 2iE ET EIER-ESTHER",
+    "joinCta": "REJOINDRE LE RÉSEAU",
+    "signInCta": "SE CONNECTER"
+  },
+  "onboarding": {
+    "skip": "Passer",
+    "getStarted": "Commencer",
+    "slide1": {
+      "title": "Bienvenue dans votre réseau",
+      "body": "Retrouvez les alumni 2iE & EIER-ESTHER du monde entier."
+    },
+    "slide2": {
+      "title": "Saisissez les opportunités",
+      "body": "Emplois, projets, stages et partenariats partagés par la communauté."
+    },
+    "slide3": {
+      "title": "Mentorat et événements",
+      "body": "Participez aux assemblées, galas, webinaires et au programme de mentorat."
+    },
+    "slide4": {
+      "title": "Votre vie privée d'abord",
+      "body": "Téléphone et e-mail masqués par défaut. Vous gardez le contrôle."
+    }
+  },
+  "auth": {
+    "signIn": "Se connecter",
+    "signUp": "S'inscrire",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "graduationYear": "Année de diplôme",
+    "program": "Programme",
+    "forgotPassword": "Mot de passe oublié ?",
+    "withGoogle": "Continuer avec Google",
+    "withLinkedIn": "Continuer avec LinkedIn",
+    "acceptTerms": "J'accepte les conditions d'utilisation et la politique de confidentialité",
+    "verifyEmail": "Veuillez vérifier votre e-mail pour activer votre compte.",
+    "awaitingApproval": "Votre compte est en attente de validation par un administrateur.",
+    "twoFactor": "Code à 6 chiffres (2FA)"
+  },
+  "dashboard": {
+    "hello": "Bonjour {name}",
+    "stats": {
+      "members": "Membres alumni",
+      "countries": "Pays représentés",
+      "opportunities": "Opportunités actives"
+    },
+    "actions": {
+      "profile": "Profil",
+      "directory": "Annuaire",
+      "opportunities": "Opportunités",
+      "events": "Événements",
+      "mentoring": "Mentorat",
+      "payments": "Paiements"
+    },
+    "newsTitle": "Actualités",
+    "tabs": {
+      "home": "Accueil",
+      "directory": "Annuaire",
+      "opportunities": "Opportunités",
+      "events": "Événements",
+      "profile": "Profil"
+    }
+  },
+  "directory": {
+    "title": "Annuaire",
+    "searchPlaceholder": "Rechercher un alumni…",
+    "filters": {
+      "country": "Pays",
+      "sector": "Secteur",
+      "year": "Année de diplôme",
+      "program": "Programme",
+      "openToMentoring": "Ouvert au mentorat"
+    },
+    "contact": "Contacter",
+    "membersOnly": "Réservé aux membres à jour de cotisation",
+    "noResults": "Aucun alumni trouvé pour ces critères."
+  },
+  "contactRequest": {
+    "title": "Envoyer un message",
+    "subtitle": "Votre message sera transmis sans révéler votre adresse e-mail.",
+    "placeholder": "Présentez-vous brièvement et expliquez l'objet du contact…",
+    "send": "Envoyer la demande",
+    "sent": "Demande envoyée."
+  },
+  "opportunities": {
+    "title": "Opportunités",
+    "tabs": { "all": "Tout", "jobs": "Emplois", "projects": "Projets", "internships": "Stages", "partnerships": "Partenariats" },
+    "post": "Publier une opportunité",
+    "relevantForMe": "Pertinent pour moi",
+    "noResults": "Aucune opportunité disponible pour le moment.",
+    "applyOnSite": "Voir l'offre",
+    "shareLinkedin": "Partager sur LinkedIn",
+    "shareWhatsapp": "Partager sur WhatsApp"
+  },
+  "events": {
+    "title": "Événements",
+    "tabs": { "upcoming": "À venir", "past": "Passés" },
+    "register": "S'inscrire",
+    "registered": "Inscrit",
+    "addToCalendar": "Ajouter au calendrier",
+    "online": "En ligne",
+    "ticketPrice": "Tarif",
+    "free": "Gratuit"
+  },
+  "mentoring": {
+    "title": "Mentorat",
+    "stats": "{count} mentors disponibles",
+    "expertise": "Domaines d'expertise",
+    "featuredMentors": "Mentors à la une",
+    "becomeMentor": {
+      "title": "Devenir mentor",
+      "body": "Partagez votre expérience avec les jeunes diplômés.",
+      "cta": "Je m'inscris comme mentor"
+    },
+    "findMentor": {
+      "title": "Trouver un mentor",
+      "body": "Bénéficiez de l'expertise d'un alumni confirmé.",
+      "cta": "Je cherche un mentor"
+    }
+  },
+  "payments": {
+    "title": "Paiements",
+    "membership": {
+      "title": "Cotisation annuelle",
+      "amount": "{amount} FCFA / an",
+      "tbd": "Montant à voter en Assemblée Générale (19 sept. 2026)",
+      "active": "Cotisation à jour",
+      "expired": "Renouvellement requis"
+    },
+    "gala": {
+      "title": "Dîner de gala",
+      "subtitle": "Lancement officiel du réseau - 28 nov. 2026"
+    },
+    "payNow": "Payer maintenant",
+    "method": {
+      "card": "Carte bancaire",
+      "orange": "Orange Money",
+      "mtn": "MTN Money",
+      "wave": "Wave",
+      "moov": "Moov Money"
+    },
+    "receiptEmailed": "Le reçu vous sera envoyé par e-mail.",
+    "history": "Historique des paiements"
+  },
+  "profile": {
+    "title": "Profil",
+    "edit": "Modifier mon profil",
+    "academic": "Cursus académique",
+    "professional": "Activité professionnelle",
+    "contact": "Coordonnées",
+    "privacy": {
+      "title": "Confidentialité",
+      "phoneVisibility": "Visibilité du téléphone",
+      "emailVisibility": "Visibilité de l'e-mail",
+      "options": {
+        "ALL": "Visible par tous les membres",
+        "CONNECTIONS": "Connexions uniquement",
+        "HIDDEN": "Masqué"
+      },
+      "hiddenByDefault": "Le téléphone et l'e-mail sont masqués par défaut conformément au RGPD."
+    },
+    "membership": { "active": "Membre à jour", "renewalRequired": "Renouvellement requis" }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "Aucune notification.",
+    "markAllRead": "Tout marquer comme lu"
+  },
+  "admin": {
+    "title": "Administration",
+    "pendingApprovals": "Validations en attente",
+    "members": "Membres",
+    "approve": "Valider",
+    "reject": "Refuser",
+    "settings": "Paramètres",
+    "auditLog": "Journal d'audit",
+    "exports": "Exports CSV",
+    "collection": "Collecte"
+  },
+  "lowBandwidth": {
+    "label": "Mode économie de données",
+    "help": "Réduit les images et accélère le chargement sur connexions 2G/3G."
+  },
+  "footer": {
+    "privacy": "Politique de confidentialité",
+    "terms": "Conditions d'utilisation",
+    "contact": "Contact"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@alumni/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "lint": "eslint src --ext .ts",
+    "typecheck": "tsc --noEmit",
+    "clean": "rimraf dist .turbo"
+  },
+  "dependencies": {
+    "@alumni/types": "workspace:*",
+    "ky": "^1.7.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.2"
+  }
+}

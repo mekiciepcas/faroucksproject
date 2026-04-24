@@ -1,0 +1,511 @@
+// Alumni Network 2iE - Database schema
+// Source of truth: FSD §4 (Functional Modules) + §6 (Security & Privacy)
+// PII columns flagged with /// PII are encrypted at rest via pgcrypto in production.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pgcrypto, uuidOssp(map: "uuid-ossp"), pgTrgm(map: "pg_trgm"), unaccent]
+}
+
+// =============================================================================
+// Enums
+// =============================================================================
+
+enum Role {
+  MEMBER
+  VERIFIED
+  ADMIN
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum Locale {
+  fr
+  en
+}
+
+enum Program {
+  TWO_IE      @map("2iE")
+  EIER_ESTHER @map("EIER-ESTHER")
+}
+
+enum Visibility {
+  ALL
+  CONNECTIONS
+  HIDDEN
+}
+
+enum OpportunityType {
+  JOB
+  PROJECT
+  INTERNSHIP
+  PARTNERSHIP
+}
+
+enum EventType {
+  AG
+  GALA
+  WEBINAR
+  LOCAL_MEETUP
+}
+
+enum RegistrationStatus {
+  REGISTERED
+  CANCELLED
+  ATTENDED
+}
+
+enum MentorshipStatus {
+  REQUESTED
+  ACCEPTED
+  DECLINED
+  COMPLETED
+}
+
+enum PaymentProvider {
+  STRIPE
+  CINETPAY
+}
+
+enum PaymentPurpose {
+  MEMBERSHIP
+  GALA
+  OTHER
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentChannel {
+  CARD
+  ORANGE
+  MTN
+  WAVE
+  MOOV
+}
+
+enum MembershipStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+}
+
+enum ContactRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+// =============================================================================
+// Core
+// =============================================================================
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  email           String     @unique @db.Citext
+  passwordHash    String?
+  firstName       String     @db.VarChar(80)
+  lastName        String     @db.VarChar(80)
+  role            Role       @default(MEMBER)
+  status          UserStatus @default(PENDING)
+  locale          Locale     @default(fr)
+  emailVerifiedAt DateTime?
+  /// PII - 2FA secret (encrypted in app layer)
+  twoFactorSecret String?
+  twoFactorEnabledAt DateTime?
+
+  // OAuth
+  googleId   String? @unique
+  linkedinId String? @unique
+
+  // Soft delete (right-to-be-forgotten)
+  deletedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  profile          Profile?
+  memberships      Membership[]
+  payments         Payment[]
+  postedOpportunities Opportunity[] @relation("OpportunityAuthor")
+  organizedEvents  Event[]            @relation("EventOrganizer")
+  registrations    EventRegistration[]
+  mentorProfile    MentorProfile?
+  mentorshipsAsMentor MentorshipRequest[] @relation("MentorRel")
+  mentorshipsAsMentee MentorshipRequest[] @relation("MenteeRel")
+  notifications    Notification[]
+  newsAuthored     News[]
+  contactsSent     ContactRequest[] @relation("ContactFrom")
+  contactsReceived ContactRequest[] @relation("ContactTo")
+  refreshTokens    RefreshToken[]
+  auditLogs        AuditLog[]
+  emailTokens      EmailToken[]
+
+  @@index([status])
+  @@index([role])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model Profile {
+  id               String     @id @default(uuid()) @db.Uuid
+  userId           String     @unique @db.Uuid
+  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  photoUrl         String?
+  title            String?    @db.VarChar(120)
+  employer         String?    @db.VarChar(120)
+  city             String?    @db.VarChar(80)
+  /// ISO 3166-1 alpha-2
+  country          String?    @db.Char(2)
+
+  graduationYear   Int?
+  program          Program?
+  fieldOfStudy     String?    @db.VarChar(120)
+  bio              String?    @db.VarChar(2000)
+
+  /// PII - phone, encrypted at rest in production
+  phone            String?    @db.VarChar(40)
+  phoneVisibility  Visibility @default(HIDDEN)
+  emailVisibility  Visibility @default(HIDDEN)
+
+  openToMentoring  Boolean    @default(false)
+  linkedinUrl      String?
+  websiteUrl       String?
+
+  // FSD Expert Note 4 - Low-bandwidth mode
+  lowBandwidthMode Boolean    @default(false)
+
+  // Search index
+  searchVector     Unsupported("tsvector")?
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([country])
+  @@index([graduationYear])
+  @@index([openToMentoring])
+  @@map("profiles")
+}
+
+model Membership {
+  id          String           @id @default(uuid()) @db.Uuid
+  userId      String           @db.Uuid
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Civic year covered by this membership.
+  year        Int
+  status      MembershipStatus @default(PENDING)
+  paidAt      DateTime?
+  expiresAt   DateTime
+  amountFcfa  Int
+  paymentId   String?          @db.Uuid
+  payment     Payment?         @relation(fields: [paymentId], references: [id])
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, year])
+  @@index([status])
+  @@map("memberships")
+}
+
+// =============================================================================
+// Auth tokens
+// =============================================================================
+
+model RefreshToken {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String   @unique
+  userAgent   String?  @db.VarChar(500)
+  ip          String?  @db.VarChar(64)
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model EmailToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Use cases: email verify, password reset
+  purpose   String    @db.VarChar(40)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, purpose])
+  @@map("email_tokens")
+}
+
+// =============================================================================
+// Opportunities
+// =============================================================================
+
+model Opportunity {
+  id            String          @id @default(uuid()) @db.Uuid
+  authorId      String          @db.Uuid
+  author        User            @relation("OpportunityAuthor", fields: [authorId], references: [id])
+  type          OpportunityType
+  title         String          @db.VarChar(200)
+  company       String          @db.VarChar(200)
+  location      String          @db.VarChar(200)
+  /// ISO 3166-1 alpha-2
+  country       String          @db.Char(2)
+  sector        String          @db.VarChar(40)
+  description   String
+  applyUrl      String?
+  contactEmail  String?
+  publishedAt   DateTime        @default(now())
+  expiresAt     DateTime?
+  isArchived    Boolean         @default(false)
+
+  searchVector  Unsupported("tsvector")?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([type])
+  @@index([country])
+  @@index([sector])
+  @@index([publishedAt])
+  @@index([isArchived])
+  @@map("opportunities")
+}
+
+// =============================================================================
+// Events
+// =============================================================================
+
+model Event {
+  id              String    @id @default(uuid()) @db.Uuid
+  organizerId     String?   @db.Uuid
+  organizer       User?     @relation("EventOrganizer", fields: [organizerId], references: [id])
+  title           String    @db.VarChar(200)
+  type            EventType
+  startsAt        DateTime
+  endsAt          DateTime
+  location        String?   @db.VarChar(200)
+  onlineUrl       String?
+  coverUrl        String?
+  description     String
+  ticketPriceFcfa Int?
+  capacity        Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  registrations EventRegistration[]
+
+  @@index([startsAt])
+  @@index([type])
+  @@map("events")
+}
+
+model EventRegistration {
+  id        String             @id @default(uuid()) @db.Uuid
+  eventId   String             @db.Uuid
+  event     Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String             @db.Uuid
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentId String?            @db.Uuid
+  payment   Payment?           @relation(fields: [paymentId], references: [id])
+  status    RegistrationStatus @default(REGISTERED)
+  notes     String?            @db.VarChar(500)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([eventId, userId])
+  @@map("event_registrations")
+}
+
+// =============================================================================
+// Mentoring
+// =============================================================================
+
+model MentorProfile {
+  id                  String   @id @default(uuid()) @db.Uuid
+  userId              String   @unique @db.Uuid
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expertiseAreas      String[]
+  availabilityPerMonth Int
+  languages           String[]
+  shortBio            String   @db.VarChar(1000)
+  active              Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("mentor_profiles")
+}
+
+model MentorshipRequest {
+  id              String           @id @default(uuid()) @db.Uuid
+  menteeId        String           @db.Uuid
+  mentee          User             @relation("MenteeRel", fields: [menteeId], references: [id], onDelete: Cascade)
+  mentorId        String?          @db.Uuid
+  mentor          User?            @relation("MentorRel", fields: [mentorId], references: [id])
+  status          MentorshipStatus @default(REQUESTED)
+  objectives      String           @db.VarChar(2000)
+  fieldOfInterest String           @db.VarChar(120)
+  durationMonths  Int
+  rating          Int?
+  feedback        String?          @db.VarChar(2000)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([menteeId])
+  @@index([mentorId])
+  @@index([status])
+  @@map("mentorship_requests")
+}
+
+// =============================================================================
+// Payments
+// =============================================================================
+
+model Payment {
+  id             String          @id @default(uuid()) @db.Uuid
+  userId         String          @db.Uuid
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider       PaymentProvider
+  channel        PaymentChannel?
+  /// Amount in minor units of `currency` (XOF has no fractions, so amount in FCFA).
+  amount         Int
+  currency       String          @default("XOF") @db.Char(3)
+  purpose        PaymentPurpose
+  status         PaymentStatus   @default(PENDING)
+  providerRef    String?         @unique
+  providerRaw    Json?
+  receiptUrl     String?
+  failureReason  String?         @db.VarChar(500)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships         Membership[]
+  eventRegistrations  EventRegistration[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([purpose])
+  @@map("payments")
+}
+
+// =============================================================================
+// Notifications
+// =============================================================================
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   @db.VarChar(60)
+  title     String   @db.VarChar(200)
+  body      String   @db.VarChar(2000)
+  targetUrl String?  @db.VarChar(500)
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+// =============================================================================
+// News
+// =============================================================================
+
+model News {
+  id          String    @id @default(uuid()) @db.Uuid
+  authorId    String    @db.Uuid
+  author      User      @relation(fields: [authorId], references: [id])
+  title       String    @db.VarChar(200)
+  slug        String    @unique @db.VarChar(220)
+  coverUrl    String?
+  body        String
+  publishedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([publishedAt])
+  @@map("news")
+}
+
+// =============================================================================
+// Contact requests (masked-email flow)
+// FSD §Screen 3 - "Contact Button: Opens contact options: internal message OR
+// masked email - NEVER raw email".
+// =============================================================================
+
+model ContactRequest {
+  id         String               @id @default(uuid()) @db.Uuid
+  fromUserId String               @db.Uuid
+  fromUser   User                 @relation("ContactFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUserId   String               @db.Uuid
+  toUser     User                 @relation("ContactTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  message    String               @db.VarChar(2000)
+  status     ContactRequestStatus @default(PENDING)
+
+  createdAt  DateTime @default(now())
+  respondedAt DateTime?
+
+  @@index([toUserId, status])
+  @@map("contact_requests")
+}
+
+// =============================================================================
+// Audit log (FSD §6 - "Admin audit trail: all sensitive actions logged")
+// =============================================================================
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String?  @db.Uuid
+  actor     User?    @relation(fields: [actorId], references: [id])
+  action    String   @db.VarChar(80)
+  entity    String   @db.VarChar(60)
+  entityId  String   @db.VarChar(80)
+  ip        String?  @db.VarChar(64)
+  userAgent String?  @db.VarChar(500)
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([actorId])
+  @@map("audit_logs")
+}
+
+// =============================================================================
+// AppSetting (FSD §10 - AG-dependent values)
+// e.g. network_name, membership_fee_fcfa stay editable without redeploy.
+// =============================================================================
+
+model AppSetting {
+  key       String   @id @db.VarChar(80)
+  value     Json?
+  updatedAt DateTime @updatedAt
+  updatedBy String?  @db.Uuid
+
+  @@map("app_settings")
+}

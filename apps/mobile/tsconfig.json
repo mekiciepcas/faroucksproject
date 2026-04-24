@@ -1,0 +1,21 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./*"],
+      "@alumni/types": ["../../packages/types/src/index.ts"],
+      "@alumni/types/*": ["../../packages/types/src/*"],
+      "@alumni/ui": ["../../packages/ui/src/index.ts"],
+      "@alumni/ui/*": ["../../packages/ui/src/*"],
+      "@alumni/i18n": ["../../packages/i18n/src/index.ts"],
+      "@alumni/i18n/*": ["../../packages/i18n/src/*"],
+      "@alumni/sdk": ["../../packages/sdk/src/index.ts"],
+      "@alumni/sdk/*": ["../../packages/sdk/src/*"],
+      "@alumni/config": ["../../packages/config/src/index.ts"],
+      "@alumni/config/*": ["../../packages/config/src/*"]
+    }
+  },
+  "include": ["app/**/*", "components/**/*", "hooks/**/*", "lib/**/*", "*.ts", "*.tsx"]
+}
