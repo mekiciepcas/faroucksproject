@@ -29,10 +29,28 @@ import type {
 } from '@alumni/types';
 import type { Request, Response } from 'express';
 
+import { getPublicWebUrl } from '../../config/public-url';
+
+import { AllowLimitedAccount } from '../../common/decorators/allow-limited-account.decorator';
 import { CurrentUser, type RequestUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { AuthService } from './auth.service';
+import { AuthService, type OAuthLoginResult } from './auth.service';
+
+function oauthRedirectBase(res: Response, base: string, result: OAuthLoginResult) {
+  if (!result.success) {
+    const q = result.code === 'AWAITING_APPROVAL' ? 'pendingOAuth=1' : 'suspendedOAuth=1';
+    return res.redirect(`${base}/auth/sign-in?${q}`);
+  }
+  res.cookie('refresh_token', result.refreshToken, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/auth',
+    maxAge: 30 * 24 * 60 * 60 * 1000,
+  });
+  return res.redirect(`${base}/auth/callback?token=${result.accessToken}`);
+}
 
 @ApiTags('auth')
 @Controller('auth')
@@ -66,7 +84,9 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(200)
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const token = (req.cookies?.refresh_token as string) ?? (req.body as { refreshToken?: string }).refreshToken;
+    const token =
+      (req.cookies?.refresh_token as string) ??
+      (req.body as { refreshToken?: string }).refreshToken;
     if (!token) return { error: 'no token' };
     const result = await this.auth.refresh(token);
     res.cookie('refresh_token', result.refreshToken, {
@@ -79,6 +99,7 @@ export class AuthController {
     return { accessToken: result.accessToken, user: result.user };
   }
 
+  @AllowLimitedAccount()
   @Post('logout')
   @HttpCode(204)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -119,16 +140,8 @@ export class AuthController {
   @Get('oauth/google/callback')
   @UseGuards(AuthGuard('google'))
   async googleCallback(@Req() req: Request, @Res() res: Response) {
-    const result = req.user as Awaited<ReturnType<AuthService['upsertOAuthUser']>>;
-    res.cookie('refresh_token', result.refreshToken, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/auth',
-      maxAge: 30 * 24 * 60 * 60 * 1000,
-    });
-    const base = process.env.PUBLIC_WEB_URL ?? 'http://localhost:3000';
-    return res.redirect(`${base}/auth/callback?token=${result.accessToken}`);
+    const base = getPublicWebUrl();
+    return oauthRedirectBase(res, base, req.user as OAuthLoginResult);
   }
 
   // OAuth - LinkedIn
@@ -143,16 +156,8 @@ export class AuthController {
   @Get('oauth/linkedin/callback')
   @UseGuards(AuthGuard('linkedin'))
   async linkedinCallback(@Req() req: Request, @Res() res: Response) {
-    const result = req.user as Awaited<ReturnType<AuthService['upsertOAuthUser']>>;
-    res.cookie('refresh_token', result.refreshToken, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/auth',
-      maxAge: 30 * 24 * 60 * 60 * 1000,
-    });
-    const base = process.env.PUBLIC_WEB_URL ?? 'http://localhost:3000';
-    return res.redirect(`${base}/auth/callback?token=${result.accessToken}`);
+    const base = getPublicWebUrl();
+    return oauthRedirectBase(res, base, req.user as OAuthLoginResult);
   }
 
   // 2FA

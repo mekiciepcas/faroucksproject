@@ -43,7 +43,13 @@ export class ProfileService {
    */
   async updatePrivacy(
     userId: string,
-    dto: { phoneVisibility?: Visibility; emailVisibility?: Visibility; openToMentoring?: boolean; lowBandwidthMode?: boolean },
+    dto: {
+      phoneVisibility?: Visibility;
+      emailVisibility?: Visibility;
+      openToMentoring?: boolean;
+      lowBandwidthMode?: boolean;
+      opportunityAlertsEmail?: boolean;
+    },
   ) {
     return this.prisma.profile.update({
       where: { userId },
@@ -52,6 +58,7 @@ export class ProfileService {
         emailVisibility: dto.emailVisibility ?? undefined,
         openToMentoring: dto.openToMentoring ?? undefined,
         lowBandwidthMode: dto.lowBandwidthMode ?? undefined,
+        opportunityAlertsEmail: dto.opportunityAlertsEmail ?? undefined,
       },
     });
   }
@@ -87,7 +94,10 @@ export class ProfileService {
   async deleteAccount(userId: string) {
     const now = new Date();
     await this.prisma.$transaction([
-      this.prisma.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } }),
+      this.prisma.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now },
+      }),
       this.prisma.profile.update({
         where: { userId },
         data: {

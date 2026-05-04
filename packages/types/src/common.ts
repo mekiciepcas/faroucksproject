@@ -20,7 +20,7 @@ export const IsoDate = z.string().datetime({ offset: true });
 export const IdSchema = z.string().uuid();
 export type Id = z.infer<typeof IdSchema>;
 
-export const LocaleSchema = z.enum(['fr', 'en']);
+export const LocaleSchema = z.enum(['fr', 'en', 'tr']);
 export type LocaleT = z.infer<typeof LocaleSchema>;
 
 export const ApiErrorSchema = z.object({

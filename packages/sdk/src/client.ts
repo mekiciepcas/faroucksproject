@@ -6,7 +6,7 @@ export interface SdkOptions {
   baseUrl: string;
   getAccessToken?: TokenProvider;
   onUnauthorized?: () => void;
-  defaultLocale?: 'fr' | 'en';
+  defaultLocale?: 'fr' | 'en' | 'tr';
 }
 
 export class AlumniClient {
@@ -24,7 +24,8 @@ export class AlumniClient {
           async (request) => {
             const token = await options.getAccessToken?.();
             if (token) request.headers.set('Authorization', `Bearer ${token}`);
-            if (options.defaultLocale) request.headers.set('Accept-Language', options.defaultLocale);
+            if (options.defaultLocale)
+              request.headers.set('Accept-Language', options.defaultLocale);
           },
         ],
         afterResponse: [

@@ -67,12 +67,23 @@ jobs:
       - name: Build packages
         run: pnpm build
 
+      - name: Web bundle size budget
+        run: node scripts/check-web-bundle-budget.mjs
+
       - name: Test
         env:
           DATABASE_URL: postgresql://alumni:alumni@localhost:5432/alumni_test?schema=public
           REDIS_URL: redis://localhost:6379
           JWT_SECRET: test-secret-min-32-characters-long-aaaa
         run: pnpm test
+
+      - name: API integration tests
+        env:
+          DATABASE_URL: postgresql://alumni:alumni@localhost:5432/alumni_test?schema=public
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: test-secret-min-32-characters-long-aaaa
+          AUTH_AUTO_ACTIVATE_USERS: 'true'
+        run: pnpm --filter @alumni/api test:integration
 
   e2e-web:
     name: Playwright E2E (Web)

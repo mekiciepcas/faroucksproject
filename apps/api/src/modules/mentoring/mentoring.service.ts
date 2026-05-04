@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -24,11 +29,16 @@ export class MentoringService {
         orderBy: { createdAt: 'desc' },
         take: 100,
       }),
-      this.prisma.mentorProfile.findMany({ where: { active: true }, select: { expertiseAreas: true } }),
+      this.prisma.mentorProfile.findMany({
+        where: { active: true },
+        select: { expertiseAreas: true },
+      }),
     ]);
 
     const counter = new Map<string, number>();
-    byArea.forEach((m) => m.expertiseAreas.forEach((a) => counter.set(a, (counter.get(a) ?? 0) + 1)));
+    byArea.forEach((m) =>
+      m.expertiseAreas.forEach((a) => counter.set(a, (counter.get(a) ?? 0) + 1)),
+    );
     const expertiseAreas = Array.from(counter.entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, 8)
@@ -51,7 +61,12 @@ export class MentoringService {
 
   async registerMentor(
     userId: string,
-    dto: { expertiseAreas: string[]; availabilityPerMonth: number; languages: string[]; shortBio: string },
+    dto: {
+      expertiseAreas: string[];
+      availabilityPerMonth: number;
+      languages: string[];
+      shortBio: string;
+    },
   ) {
     await this.prisma.mentorProfile.upsert({
       where: { userId },
@@ -68,7 +83,10 @@ export class MentoringService {
   ) {
     const mentorId = dto.mentorId ?? (await this.match(menteeId, dto.fieldOfInterest));
     if (!mentorId) {
-      throw new BadRequestException({ code: 'NO_MENTOR_MATCHED', message: 'No suitable mentor available - please pick one manually.' });
+      throw new BadRequestException({
+        code: 'NO_MENTOR_MATCHED',
+        message: 'No suitable mentor available - please pick one manually.',
+      });
     }
     if (mentorId === menteeId) {
       throw new BadRequestException({ code: 'SELF_MENTOR', message: 'Cannot request yourself' });
@@ -86,6 +104,10 @@ export class MentoringService {
       include: {
         mentor: { include: { profile: true } },
         mentee: { include: { profile: true } },
+        progressEntries: {
+          orderBy: { createdAt: 'asc' },
+          include: { author: { select: { id: true, firstName: true, lastName: true } } },
+        },
       },
     });
 
@@ -105,10 +127,44 @@ export class MentoringService {
       include: {
         mentor: { include: { profile: true } },
         mentee: { include: { profile: true } },
+        progressEntries: {
+          orderBy: { createdAt: 'asc' },
+          include: { author: { select: { id: true, firstName: true, lastName: true } } },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
     return items.map((i) => this.serialize(i));
+  }
+
+  async addProgress(requestId: string, userId: string, body: string) {
+    const r = await this.prisma.mentorshipRequest.findUnique({ where: { id: requestId } });
+    if (!r) throw new NotFoundException('Mentorship not found');
+    if (r.menteeId !== userId && r.mentorId !== userId) {
+      throw new ForbiddenException({
+        code: 'NOT_PARTICIPANT',
+        message: 'Not a participant in this mentorship',
+      });
+    }
+    if (r.status === 'DECLINED' || r.status === 'COMPLETED') {
+      throw new BadRequestException({
+        code: 'THREAD_CLOSED',
+        message: 'Cannot add progress on this request',
+      });
+    }
+    const entry = await this.prisma.mentorshipProgressEntry.create({
+      data: { requestId, authorId: userId, body },
+      include: { author: { select: { id: true, firstName: true, lastName: true } } },
+    });
+    return {
+      id: entry.id,
+      body: entry.body,
+      createdAt: entry.createdAt.toISOString(),
+      author: {
+        id: entry.author.id,
+        fullName: `${entry.author.firstName} ${entry.author.lastName}`.trim(),
+      },
+    };
   }
 
   async rate(id: string, userId: string, rating: number, feedback?: string) {
@@ -121,6 +177,10 @@ export class MentoringService {
       include: {
         mentor: { include: { profile: true } },
         mentee: { include: { profile: true } },
+        progressEntries: {
+          orderBy: { createdAt: 'asc' },
+          include: { author: { select: { id: true, firstName: true, lastName: true } } },
+        },
       },
     });
     return this.serialize(updated);
@@ -154,28 +214,58 @@ export class MentoringService {
   private serialize(r: {
     id: string;
     status: string;
-    mentor: { id: string; firstName: string; lastName: string; profile: { photoUrl: string | null } | null } | null;
-    mentee: { id: string; firstName: string; lastName: string; profile: { photoUrl: string | null } | null };
+    mentor: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      profile: { photoUrl: string | null } | null;
+    } | null;
+    mentee: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      profile: { photoUrl: string | null } | null;
+    };
     objectives: string;
     fieldOfInterest: string;
     durationMonths: number;
     rating: number | null;
     feedback: string | null;
     createdAt: Date;
+    progressEntries?: Array<{
+      id: string;
+      body: string;
+      createdAt: Date;
+      author: { id: string; firstName: string; lastName: string };
+    }>;
   }) {
     return {
       id: r.id,
       status: r.status,
       mentor: r.mentor
-        ? { id: r.mentor.id, fullName: `${r.mentor.firstName} ${r.mentor.lastName}`.trim(), photoUrl: r.mentor.profile?.photoUrl ?? null }
+        ? {
+            id: r.mentor.id,
+            fullName: `${r.mentor.firstName} ${r.mentor.lastName}`.trim(),
+            photoUrl: r.mentor.profile?.photoUrl ?? null,
+          }
         : null,
-      mentee: { id: r.mentee.id, fullName: `${r.mentee.firstName} ${r.mentee.lastName}`.trim(), photoUrl: r.mentee.profile?.photoUrl ?? null },
+      mentee: {
+        id: r.mentee.id,
+        fullName: `${r.mentee.firstName} ${r.mentee.lastName}`.trim(),
+        photoUrl: r.mentee.profile?.photoUrl ?? null,
+      },
       objectives: r.objectives,
       fieldOfInterest: r.fieldOfInterest,
       durationMonths: r.durationMonths,
       rating: r.rating,
       feedback: r.feedback,
       createdAt: r.createdAt.toISOString(),
+      progressEntries: (r.progressEntries ?? []).map((e) => ({
+        id: e.id,
+        body: e.body,
+        createdAt: e.createdAt.toISOString(),
+        author: { id: e.author.id, fullName: `${e.author.firstName} ${e.author.lastName}`.trim() },
+      })),
     };
   }
 }

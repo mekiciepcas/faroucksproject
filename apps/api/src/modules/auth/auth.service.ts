@@ -14,6 +14,7 @@ import * as argon2 from 'argon2';
 import { authenticator } from 'otplib';
 import * as QRCode from 'qrcode';
 
+import { getPublicWebUrl } from '../../config/public-url';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -22,10 +23,29 @@ interface RegisterArgs {
   password: string;
   firstName: string;
   lastName: string;
-  graduationYear: number;
+  graduationYear?: number;
   program: '2iE' | 'EIER-ESTHER';
-  locale?: 'fr' | 'en';
+  locale?: 'fr' | 'en' | 'tr';
 }
+
+export type OAuthLoginResult =
+  | {
+      success: true;
+      accessToken: string;
+      refreshToken: string;
+      user: {
+        id: string;
+        email: string;
+        firstName: string;
+        lastName: string;
+        role: Role;
+        status: UserStatus;
+        locale: 'fr' | 'en' | 'tr';
+        photoUrl: string | null;
+        membershipActive: boolean;
+      };
+    }
+  | { success: false; code: 'AWAITING_APPROVAL' | 'SUSPENDED' };
 
 @Injectable()
 export class AuthService {
@@ -37,13 +57,26 @@ export class AuthService {
     private readonly mail: MailService,
   ) {}
 
+  /** When true, new accounts are ACTIVE and PENDING users can complete login (local dev only). */
+  private isAutoActivateUsers(): boolean {
+    const v = process.env.AUTH_AUTO_ACTIVATE_USERS?.trim().toLowerCase();
+    return v === '1' || v === 'true' || v === 'yes';
+  }
+
+  private initialRegistrationStatus(): UserStatus {
+    return this.isAutoActivateUsers() ? UserStatus.ACTIVE : UserStatus.PENDING;
+  }
+
   /**
    * Email + password registration.
-   * Account starts in PENDING status -> requires admin approval (FSD §4.1).
+   * Account starts PENDING unless AUTH_AUTO_ACTIVATE_USERS (admin approval per FSD §4.1).
    */
   async register(args: RegisterArgs): Promise<{ id: string }> {
-    const existing = await this.prisma.user.findUnique({ where: { email: args.email.toLowerCase() } });
-    if (existing) throw new ConflictException({ code: 'EMAIL_TAKEN', message: 'Email already registered' });
+    const existing = await this.prisma.user.findUnique({
+      where: { email: args.email.toLowerCase() },
+    });
+    if (existing)
+      throw new ConflictException({ code: 'EMAIL_TAKEN', message: 'Email already registered' });
 
     const passwordHash = await argon2.hash(args.password);
     const programEnum = args.program === '2iE' ? Program.TWO_IE : Program.EIER_ESTHER;
@@ -56,10 +89,10 @@ export class AuthService {
         lastName: args.lastName,
         locale: (args.locale as Locale) ?? Locale.fr,
         role: Role.MEMBER,
-        status: UserStatus.PENDING,
+        status: this.initialRegistrationStatus(),
         profile: {
           create: {
-            graduationYear: args.graduationYear,
+            graduationYear: args.graduationYear ?? null,
             program: programEnum,
             // FSD Expert Note 3 - hidden by default
             phoneVisibility: 'HIDDEN',
@@ -77,27 +110,53 @@ export class AuthService {
     email: string,
     password: string,
     twoFactorCode?: string,
-  ): Promise<{ accessToken: string; refreshToken: string; user: ReturnType<typeof this.serializeUser> }> {
+  ): Promise<{
+    accessToken: string;
+    refreshToken: string;
+    user: ReturnType<AuthService['serializeUser']>;
+  }> {
     const user = await this.prisma.user.findUnique({
       where: { email: email.toLowerCase() },
       include: { profile: true, memberships: { orderBy: { year: 'desc' }, take: 1 } },
     });
-    if (!user || !user.passwordHash) throw new UnauthorizedException({ code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' });
+    if (!user || !user.passwordHash)
+      throw new UnauthorizedException({
+        code: 'INVALID_CREDENTIALS',
+        message: 'Invalid credentials',
+      });
 
     const ok = await argon2.verify(user.passwordHash, password);
-    if (!ok) throw new UnauthorizedException({ code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' });
+    if (!ok)
+      throw new UnauthorizedException({
+        code: 'INVALID_CREDENTIALS',
+        message: 'Invalid credentials',
+      });
 
     if (user.status === UserStatus.PENDING) {
-      throw new ForbiddenException({ code: 'AWAITING_APPROVAL', message: 'Account awaiting admin approval' });
+      if (!this.isAutoActivateUsers()) {
+        throw new ForbiddenException({
+          code: 'AWAITING_APPROVAL',
+          message: 'Account awaiting admin approval',
+        });
+      }
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { status: UserStatus.ACTIVE },
+      });
+      user.status = UserStatus.ACTIVE;
     }
     if (user.status === UserStatus.SUSPENDED) {
       throw new ForbiddenException({ code: 'SUSPENDED', message: 'Account suspended' });
     }
 
     if (user.twoFactorEnabledAt) {
-      if (!twoFactorCode) throw new UnauthorizedException({ code: 'TWO_FACTOR_REQUIRED', message: '2FA required' });
+      if (!twoFactorCode)
+        throw new UnauthorizedException({ code: 'TWO_FACTOR_REQUIRED', message: '2FA required' });
       if (!user.twoFactorSecret || !authenticator.check(twoFactorCode, user.twoFactorSecret)) {
-        throw new UnauthorizedException({ code: 'INVALID_TWO_FACTOR', message: 'Invalid 2FA code' });
+        throw new UnauthorizedException({
+          code: 'INVALID_TWO_FACTOR',
+          message: 'Invalid 2FA code',
+        });
       }
     }
 
@@ -106,22 +165,50 @@ export class AuthService {
 
   async refresh(refreshToken: string) {
     const tokenHash = this.hashToken(refreshToken);
-    const stored = await this.prisma.refreshToken.findUnique({ where: { tokenHash }, include: { user: true } });
+    const stored = await this.prisma.refreshToken.findUnique({
+      where: { tokenHash },
+      include: { user: true },
+    });
     if (!stored || stored.revokedAt || stored.expiresAt < new Date()) {
-      throw new UnauthorizedException({ code: 'INVALID_REFRESH', message: 'Invalid or expired refresh token' });
+      throw new UnauthorizedException({
+        code: 'INVALID_REFRESH',
+        message: 'Invalid or expired refresh token',
+      });
     }
     const userWithRel = await this.prisma.user.findUnique({
       where: { id: stored.userId },
       include: { profile: true, memberships: { orderBy: { year: 'desc' }, take: 1 } },
     });
-    if (!userWithRel) throw new UnauthorizedException({ code: 'INVALID_REFRESH', message: 'Invalid refresh token' });
+    if (!userWithRel)
+      throw new UnauthorizedException({
+        code: 'INVALID_REFRESH',
+        message: 'Invalid refresh token',
+      });
+    if (userWithRel.status === UserStatus.SUSPENDED) {
+      throw new UnauthorizedException({ code: 'SUSPENDED', message: 'Account suspended' });
+    }
+    if (userWithRel.status === UserStatus.PENDING) {
+      if (!this.isAutoActivateUsers()) {
+        throw new UnauthorizedException({
+          code: 'AWAITING_APPROVAL',
+          message: 'Account awaiting admin approval',
+        });
+      }
+      await this.prisma.user.update({
+        where: { id: userWithRel.id },
+        data: { status: UserStatus.ACTIVE },
+      });
+      userWithRel.status = UserStatus.ACTIVE;
+    }
     return this.issueTokens(userWithRel.id, userWithRel);
   }
 
   async logout(refreshToken: string | undefined) {
     if (!refreshToken) return;
     const tokenHash = this.hashToken(refreshToken);
-    await this.prisma.refreshToken.update({ where: { tokenHash }, data: { revokedAt: new Date() } }).catch(() => undefined);
+    await this.prisma.refreshToken
+      .update({ where: { tokenHash }, data: { revokedAt: new Date() } })
+      .catch(() => undefined);
   }
 
   async sendVerificationEmail(userId: string, email: string) {
@@ -135,7 +222,7 @@ export class AuthService {
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
       },
     });
-    const base = process.env.PUBLIC_WEB_URL ?? 'http://localhost:3000';
+    const base = getPublicWebUrl();
     const link = `${base}/auth/verify?token=${token}`;
     await this.mail.send({
       to: email,
@@ -149,7 +236,10 @@ export class AuthService {
     const tokenHash = this.hashToken(token);
     const row = await this.prisma.emailToken.findUnique({ where: { tokenHash } });
     if (!row || row.usedAt || row.expiresAt < new Date() || row.purpose !== 'verify-email') {
-      throw new BadRequestException({ code: 'INVALID_TOKEN', message: 'Invalid or expired verification token' });
+      throw new BadRequestException({
+        code: 'INVALID_TOKEN',
+        message: 'Invalid or expired verification token',
+      });
     }
     await this.prisma.$transaction([
       this.prisma.user.update({ where: { id: row.userId }, data: { emailVerifiedAt: new Date() } }),
@@ -172,7 +262,7 @@ export class AuthService {
         expiresAt: new Date(Date.now() + 60 * 60 * 1000),
       },
     });
-    const base = process.env.PUBLIC_WEB_URL ?? 'http://localhost:3000';
+    const base = getPublicWebUrl();
     const link = `${base}/auth/reset?token=${token}`;
     await this.mail.send({
       to: email,
@@ -201,6 +291,16 @@ export class AuthService {
     return { ok: true };
   }
 
+  private oauthBlockedResult(user: { status: UserStatus }): OAuthLoginResult | null {
+    if (user.status === UserStatus.SUSPENDED) {
+      return { success: false, code: 'SUSPENDED' };
+    }
+    if (user.status === UserStatus.PENDING && !this.isAutoActivateUsers()) {
+      return { success: false, code: 'AWAITING_APPROVAL' };
+    }
+    return null;
+  }
+
   /** OAuth (Google / LinkedIn) - used by the passport strategies. */
   async upsertOAuthUser(args: {
     provider: 'google' | 'linkedin';
@@ -209,7 +309,7 @@ export class AuthService {
     firstName: string;
     lastName: string;
     photoUrl?: string;
-  }) {
+  }): Promise<OAuthLoginResult> {
     const data: Record<string, string> = {};
     if (args.provider === 'google') data.googleId = args.providerId;
     else data.linkedinId = args.providerId;
@@ -231,7 +331,9 @@ export class AuthService {
         data: { ...data, emailVerifiedAt: existing.emailVerifiedAt ?? new Date() },
         include: { profile: true, memberships: { orderBy: { year: 'desc' }, take: 1 } },
       });
-      return this.issueTokens(updated.id, updated);
+      const blocked = this.oauthBlockedResult(updated);
+      if (blocked) return blocked;
+      return { success: true, ...(await this.issueTokens(updated.id, updated)) };
     }
 
     const created = await this.prisma.user.create({
@@ -240,7 +342,7 @@ export class AuthService {
         firstName: args.firstName,
         lastName: args.lastName,
         emailVerifiedAt: new Date(),
-        status: UserStatus.PENDING, // still requires admin approval
+        status: this.initialRegistrationStatus(),
         ...data,
         profile: {
           create: {
@@ -252,7 +354,9 @@ export class AuthService {
       },
       include: { profile: true, memberships: { orderBy: { year: 'desc' }, take: 1 } },
     });
-    return this.issueTokens(created.id, created);
+    const blocked = this.oauthBlockedResult(created);
+    if (blocked) return blocked;
+    return { success: true, ...(await this.issueTokens(created.id, created)) };
   }
 
   async beginTwoFactor(userId: string, email: string) {
@@ -265,11 +369,15 @@ export class AuthService {
 
   async confirmTwoFactor(userId: string, code: string) {
     const u = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!u?.twoFactorSecret) throw new BadRequestException({ code: 'NO_2FA_SETUP', message: '2FA not initialized' });
+    if (!u?.twoFactorSecret)
+      throw new BadRequestException({ code: 'NO_2FA_SETUP', message: '2FA not initialized' });
     if (!authenticator.check(code, u.twoFactorSecret)) {
       throw new BadRequestException({ code: 'INVALID_2FA', message: 'Invalid code' });
     }
-    await this.prisma.user.update({ where: { id: userId }, data: { twoFactorEnabledAt: new Date() } });
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { twoFactorEnabledAt: new Date() },
+    });
     return { ok: true };
   }
 
@@ -279,9 +387,23 @@ export class AuthService {
 
   private async issueTokens(
     userId: string,
-    user: { id: string; email: string; firstName: string; lastName: string; role: Role; status: UserStatus; locale: Locale; profile?: { photoUrl: string | null } | null; memberships?: { status: string; expiresAt: Date }[] },
+    user: {
+      id: string;
+      email: string;
+      firstName: string;
+      lastName: string;
+      role: Role;
+      status: UserStatus;
+      locale: Locale;
+      profile?: { photoUrl: string | null } | null;
+      memberships?: { status: string; expiresAt: Date }[];
+    },
   ) {
-    const accessToken = await this.jwt.signAsync({ sub: userId, role: user.role, status: user.status });
+    const accessToken = await this.jwt.signAsync({
+      sub: userId,
+      role: user.role,
+      status: user.status,
+    });
     const refreshToken = randomBytes(48).toString('hex');
     const tokenHash = this.hashToken(refreshToken);
     const ttlMs = this.parseTtlMs(process.env.JWT_REFRESH_TTL ?? '30d');
@@ -295,7 +417,17 @@ export class AuthService {
     return { accessToken, refreshToken, user: this.serializeUser(user) };
   }
 
-  serializeUser(user: { id: string; email: string; firstName: string; lastName: string; role: Role; status: UserStatus; locale: Locale; profile?: { photoUrl: string | null } | null; memberships?: { status: string; expiresAt: Date }[] }) {
+  serializeUser(user: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    role: Role;
+    status: UserStatus;
+    locale: Locale;
+    profile?: { photoUrl: string | null } | null;
+    memberships?: { status: string; expiresAt: Date }[];
+  }) {
     const m = user.memberships?.[0];
     return {
       id: user.id,
@@ -304,7 +436,7 @@ export class AuthService {
       lastName: user.lastName,
       role: user.role,
       status: user.status,
-      locale: user.locale as 'fr' | 'en',
+      locale: user.locale as 'fr' | 'en' | 'tr',
       photoUrl: user.profile?.photoUrl ?? null,
       membershipActive: !!(m && m.status === 'ACTIVE' && m.expiresAt > new Date()),
     };

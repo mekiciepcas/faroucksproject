@@ -1,3 +1,4 @@
+# Production deploy: verify secrets and dangerous flags (see docs/DEPLOY_CHECKLIST.md).
 name: Deploy
 
 on:

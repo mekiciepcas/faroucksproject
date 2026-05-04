@@ -1,7 +1,9 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  Param,
   Patch,
   Post,
   UploadedFile,
@@ -13,11 +15,20 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   UpdatePrivacyDtoSchema,
   UpdateProfileDtoSchema,
+  WorkExperienceInputSchema,
+  WorkExperienceUpdateSchema,
 } from '@alumni/types';
-import type { UpdatePrivacyDto, UpdateProfileDto } from '@alumni/types';
+import type {
+  UpdatePrivacyDto,
+  UpdateProfileDto,
+  WorkExperienceInput,
+  WorkExperienceUpdate,
+} from '@alumni/types';
 
+import { AllowLimitedAccount } from '../../common/decorators/allow-limited-account.decorator';
 import { CurrentUser, type RequestUser } from '../../common/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
+import { WorkExperienceService } from '../network/work-experience.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProfileService } from './profile.service';
 
@@ -28,9 +39,11 @@ export class ProfileController {
   constructor(
     private readonly profile: ProfileService,
     private readonly prisma: PrismaService,
+    private readonly workExperience: WorkExperienceService,
   ) {}
 
   @Get()
+  @AllowLimitedAccount()
   async getCurrent(@CurrentUser() user: RequestUser) {
     const u = await this.prisma.user.findUniqueOrThrow({
       where: { id: user.id },
@@ -81,5 +94,31 @@ export class ProfileController {
   @Post('delete')
   deleteAccount(@CurrentUser() user: RequestUser) {
     return this.profile.deleteAccount(user.id);
+  }
+
+  @Get('work-experience')
+  listWorkExperience(@CurrentUser() user: RequestUser) {
+    return this.workExperience.list(user.id);
+  }
+
+  @Post('work-experience')
+  @UsePipes(new ZodValidationPipe(WorkExperienceInputSchema))
+  createWorkExperience(@CurrentUser() user: RequestUser, @Body() dto: WorkExperienceInput) {
+    return this.workExperience.create(user.id, dto);
+  }
+
+  @Patch('work-experience/:id')
+  @UsePipes(new ZodValidationPipe(WorkExperienceUpdateSchema))
+  updateWorkExperience(
+    @CurrentUser() user: RequestUser,
+    @Param('id') id: string,
+    @Body() dto: WorkExperienceUpdate,
+  ) {
+    return this.workExperience.update(id, user.id, dto as Record<string, unknown>);
+  }
+
+  @Delete('work-experience/:id')
+  removeWorkExperience(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.workExperience.remove(id, user.id);
   }
 }

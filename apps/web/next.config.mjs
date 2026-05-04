@@ -1,5 +1,10 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import nextIntl from 'next-intl/plugin';
 import withPWAInit from 'next-pwa';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const withNextIntl = nextIntl('./src/i18n/request.ts');
 
@@ -15,6 +20,24 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@alumni/types', '@alumni/ui', '@alumni/i18n', '@alumni/sdk', '@alumni/config'],
+  experimental: {
+    // Monorepo: trace deps from workspace root (helps pnpm + standalone / server chunks)
+    outputFileTracingRoot: path.join(__dirname, '..', '..'),
+    // Load FormatJS from node_modules instead of flaky split vendor-chunks (Windows / turbo)
+    serverComponentsExternalPackages: [
+      '@formatjs/icu-messageformat-parser',
+      '@formatjs/intl-localematcher',
+      'intl-messageformat',
+      'use-intl',
+    ],
+    // Tree-shake icon and chart imports so dev compilation visits far fewer modules.
+    optimizePackageImports: [
+      'lucide-react',
+      'recharts',
+      'date-fns',
+      '@tanstack/react-query',
+    ],
+  },
   images: {
     remotePatterns: [
       { protocol: 'http', hostname: 'localhost' },

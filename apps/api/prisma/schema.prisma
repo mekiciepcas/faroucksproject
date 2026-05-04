@@ -3,13 +3,18 @@
 // PII columns flagged with /// PII are encrypted at rest via pgcrypto in production.
 
 generator client {
-  provider      = "prisma-client-js"
-  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+  provider        = "prisma-client-js"
+  binaryTargets   = ["native", "linux-musl-openssl-3.0.x"]
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
   provider   = "postgresql"
   url        = env("DATABASE_URL")
+  // When DATABASE_URL points at a connection pooler (e.g. Supabase pgbouncer),
+  // Prisma migrations must use a direct connection. DIRECT_URL is optional in
+  // local dev (Prisma falls back to DATABASE_URL when unset).
+  directUrl  = env("DIRECT_URL")
   extensions = [pgcrypto, uuidOssp(map: "uuid-ossp"), pgTrgm(map: "pg_trgm"), unaccent]
 }
 
@@ -32,6 +37,7 @@ enum UserStatus {
 enum Locale {
   fr
   en
+  tr
 }
 
 enum Program {
@@ -110,6 +116,20 @@ enum ContactRequestStatus {
   DECLINED
 }
 
+enum ConnectionInviteStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum OpportunityApplicationStatus {
+  NEW
+  REVIEWED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
 // =============================================================================
 // Core
 // =============================================================================
@@ -142,15 +162,26 @@ model User {
   memberships      Membership[]
   payments         Payment[]
   postedOpportunities Opportunity[] @relation("OpportunityAuthor")
+  opportunityApplications OpportunityApplication[]
   organizedEvents  Event[]            @relation("EventOrganizer")
   registrations    EventRegistration[]
   mentorProfile    MentorProfile?
   mentorshipsAsMentor MentorshipRequest[] @relation("MentorRel")
   mentorshipsAsMentee MentorshipRequest[] @relation("MenteeRel")
+  mentorshipProgressEntries MentorshipProgressEntry[]
   notifications    Notification[]
   newsAuthored     News[]
   contactsSent     ContactRequest[] @relation("ContactFrom")
   contactsReceived ContactRequest[] @relation("ContactTo")
+  connectionInvitesSent     ConnectionInvite[] @relation("ConnectionInviteFrom")
+  connectionInvitesReceived ConnectionInvite[] @relation("ConnectionInviteTo")
+  connectionsAsA          Connection[] @relation("ConnectionUserA")
+  connectionsAsB          Connection[] @relation("ConnectionUserB")
+  conversationsAsA        Conversation[] @relation("ConversationUserA")
+  conversationsAsB        Conversation[] @relation("ConversationUserB")
+  messagesSent            Message[] @relation("MessageSender")
+  feedPosts               FeedPost[]
+  workExperiences         WorkExperience[]
   refreshTokens    RefreshToken[]
   auditLogs        AuditLog[]
   emailTokens      EmailToken[]
@@ -189,6 +220,9 @@ model Profile {
 
   // FSD Expert Note 4 - Low-bandwidth mode
   lowBandwidthMode Boolean    @default(false)
+
+  /// Optional email when a matching opportunity is posted (FSD §4.3).
+  opportunityAlertsEmail Boolean @default(false)
 
   // Search index
   searchVector     Unsupported("tsvector")?
@@ -284,12 +318,39 @@ model Opportunity {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  applications OpportunityApplication[]
+
   @@index([type])
   @@index([country])
   @@index([sector])
   @@index([publishedAt])
   @@index([isArchived])
   @@map("opportunities")
+}
+
+/// Internal application a member submits on the platform for an Opportunity.
+model OpportunityApplication {
+  id            String                       @id @default(uuid()) @db.Uuid
+  opportunityId String                       @db.Uuid
+  opportunity   Opportunity                  @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  userId        String                       @db.Uuid
+  user          User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status        OpportunityApplicationStatus @default(NEW)
+  coverLetter   String?                      @db.VarChar(4000)
+  cvUrl         String?
+  /// Snapshot of relevant profile fields at time of apply.
+  snapshot      Json
+  reviewedById  String?                      @db.Uuid
+  reviewedAt    DateTime?
+  adminNote     String?                      @db.VarChar(2000)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([opportunityId, userId])
+  @@index([opportunityId, status])
+  @@index([userId])
+  @@map("opportunity_applications")
 }
 
 // =============================================================================
@@ -310,6 +371,13 @@ model Event {
   description     String
   ticketPriceFcfa Int?
   capacity        Int?
+
+  /// Post-event report (FSD §4.4).
+  postEventSummary   String?  @db.Text
+  postEventPhotoUrls String[] @default([])
+
+  /// Soft-cancellation: when set, the event is shown with a "Cancelled" badge but kept for history.
+  cancelledAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -375,10 +443,26 @@ model MentorshipRequest {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  progressEntries MentorshipProgressEntry[]
+
   @@index([menteeId])
   @@index([mentorId])
   @@index([status])
   @@map("mentorship_requests")
+}
+
+/// FSD §4.6 — mentor/mentee progress notes on a mentorship thread.
+model MentorshipProgressEntry {
+  id        String   @id @default(uuid()) @db.Uuid
+  requestId String   @db.Uuid
+  request   MentorshipRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  authorId  String   @db.Uuid
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String   @db.VarChar(2000)
+  createdAt DateTime @default(now())
+
+  @@index([requestId])
+  @@map("mentorship_progress_entries")
 }
 
 // =============================================================================
@@ -451,6 +535,97 @@ model News {
 
   @@index([publishedAt])
   @@map("news")
+}
+
+// =============================================================================
+// Professional network (LinkedIn-style): connections, messaging, feed
+// =============================================================================
+
+model ConnectionInvite {
+  id          String                 @id @default(uuid()) @db.Uuid
+  fromUserId  String                 @db.Uuid
+  fromUser    User                   @relation("ConnectionInviteFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUserId    String                 @db.Uuid
+  toUser      User                   @relation("ConnectionInviteTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  status      ConnectionInviteStatus @default(PENDING)
+  createdAt   DateTime               @default(now())
+  respondedAt DateTime?
+
+  @@unique([fromUserId, toUserId])
+  @@index([toUserId, status])
+  @@map("connection_invites")
+}
+
+/// Undirected edge: userAId is lexicographically smaller than userBId (UUID strings).
+model Connection {
+  id        String   @id @default(uuid()) @db.Uuid
+  userAId   String   @db.Uuid
+  userBId   String   @db.Uuid
+  userA     User     @relation("ConnectionUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB     User     @relation("ConnectionUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userAId, userBId])
+  @@index([userAId])
+  @@index([userBId])
+  @@map("connections")
+}
+
+model Conversation {
+  id             String    @id @default(uuid()) @db.Uuid
+  participantAId String    @db.Uuid
+  participantBId String    @db.Uuid
+  participantA   User      @relation("ConversationUserA", fields: [participantAId], references: [id], onDelete: Cascade)
+  participantB   User      @relation("ConversationUserB", fields: [participantBId], references: [id], onDelete: Cascade)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  messages       Message[]
+
+  @@unique([participantAId, participantBId])
+  @@map("conversations")
+}
+
+model Message {
+  id             String       @id @default(uuid()) @db.Uuid
+  conversationId String       @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String       @db.Uuid
+  sender         User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  body           String       @db.VarChar(8000)
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+model FeedPost {
+  id        String   @id @default(uuid()) @db.Uuid
+  authorId  String   @db.Uuid
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String   @db.VarChar(8000)
+  createdAt DateTime @default(now())
+
+  @@index([authorId, createdAt])
+  @@map("feed_posts")
+}
+
+model WorkExperience {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String   @db.VarChar(120)
+  company     String   @db.VarChar(120)
+  location    String?  @db.VarChar(120)
+  startYear   Int?
+  endYear     Int?
+  description String?  @db.VarChar(2000)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, sortOrder])
+  @@map("work_experiences")
 }
 
 // =============================================================================

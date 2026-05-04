@@ -7,7 +7,17 @@ export const RegisterDtoSchema = z.object({
   password: z.string().min(10).max(128),
   firstName: z.string().min(1).max(80),
   lastName: z.string().min(1).max(80),
-  graduationYear: z.coerce.number().int().min(1970).max(new Date().getFullYear()),
+  /**
+   * Optional. Active students may not have a graduation year yet.
+   * When provided, must be between 1970 and (currentYear + 10) so that ongoing
+   * students with an expected graduation year can still register.
+   */
+  graduationYear: z.coerce
+    .number()
+    .int()
+    .min(1970)
+    .max(new Date().getFullYear() + 10)
+    .optional(),
   program: z.enum(['2iE', 'EIER-ESTHER']),
   locale: LocaleSchema.optional(),
   acceptTerms: z.literal(true),

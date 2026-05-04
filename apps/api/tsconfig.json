@@ -10,7 +10,19 @@
     "emitDecoratorMetadata": true,
     "strictPropertyInitialization": false,
     "noImplicitAny": false,
-    "jsx": "preserve"
+    "jsx": "preserve",
+    "paths": {
+      "@alumni/types": ["packages/types/dist/index.js"],
+      "@alumni/types/*": ["packages/types/dist/*"],
+      "@alumni/config": ["packages/config/dist/index.js"],
+      "@alumni/config/*": ["packages/config/dist/*"],
+      "@alumni/ui": ["packages/ui/src/index.ts"],
+      "@alumni/ui/*": ["packages/ui/src/*"],
+      "@alumni/i18n": ["packages/i18n/src/index.ts"],
+      "@alumni/i18n/*": ["packages/i18n/src/*"],
+      "@alumni/sdk": ["packages/sdk/src/index.ts"],
+      "@alumni/sdk/*": ["packages/sdk/src/*"]
+    }
   },
-  "include": ["src/**/*", "prisma/seed.ts"]
+  "include": ["src/**/*"]
 }

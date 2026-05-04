@@ -25,5 +25,11 @@ export const directory = (c: AlumniClient) => ({
   contact: (dto: ContactRequestDto) =>
     c.request<{ id: string }>('contact-requests', { method: 'POST', json: dto }),
   stats: () =>
-    c.request<{ memberCount: number; countriesCount: number; activeOpportunities: number }>('directory/stats'),
+    c.request<{ memberCount: number; countriesCount: number; activeOpportunities: number }>(
+      'directory/stats',
+    ),
+  map: () =>
+    c.request<{ pins: Array<{ country: string; count: number; lat: number; lng: number }> }>(
+      'directory/map',
+    ),
 });

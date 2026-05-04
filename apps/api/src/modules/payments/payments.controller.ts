@@ -1,19 +1,10 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Param,
-  Post,
-  Req,
-  Res,
-  UsePipes,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Req, Res, UsePipes } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { InitPaymentDtoSchema } from '@alumni/types';
 import type { InitPaymentDto } from '@alumni/types';
 import type { Request, Response } from 'express';
 
+import { getPublicWebUrl } from '../../config/public-url';
 import { CurrentUser, type RequestUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
@@ -63,7 +54,8 @@ export class PaymentsController {
       return { ok: false };
     }
 
-    const transactionId = (req.body as { cpm_trans_id?: string; transaction_id?: string }).transaction_id ??
+    const transactionId =
+      (req.body as { cpm_trans_id?: string; transaction_id?: string }).transaction_id ??
       (req.body as { cpm_trans_id?: string }).cpm_trans_id;
     if (!transactionId) return { ok: false };
 
@@ -85,7 +77,7 @@ export class PaymentsController {
       const status = await this.cinetpay.checkStatus(transactionId);
       if (status.status === 'ACCEPTED') await this.payments.markSucceeded(transactionId);
     }
-    const base = process.env.PUBLIC_WEB_URL ?? 'http://localhost:3000';
+    const base = getPublicWebUrl();
     return res.redirect(`${base}/payments?return=1`);
   }
 }

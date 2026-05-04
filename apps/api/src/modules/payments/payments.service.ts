@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import type { PaymentChannel, PaymentProvider, PaymentPurpose } from '@prisma/client';
 
+import { getPublicWebUrl } from '../../config/public-url';
 import { MailService } from '../mail/mail.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -46,20 +47,29 @@ export class PaymentsService {
       if (fee == null) {
         throw new BadRequestException({
           code: 'FEE_NOT_SET',
-          message: 'La cotisation annuelle sera votée à l\'Assemblée Générale du 19 septembre 2026.',
+          message: "La cotisation annuelle sera votée à l'Assemblée Générale du 19 septembre 2026.",
         });
       }
       if (args.amountFcfa !== fee) {
-        throw new BadRequestException({ code: 'AMOUNT_MISMATCH', message: 'Amount mismatch with current membership fee' });
+        throw new BadRequestException({
+          code: 'AMOUNT_MISMATCH',
+          message: 'Amount mismatch with current membership fee',
+        });
       }
     }
     if (args.purpose === 'GALA') {
       const ticket = await this.settings.get<number>('gala_ticket_fcfa');
       if (ticket == null) {
-        throw new BadRequestException({ code: 'TICKET_NOT_SET', message: 'Le tarif du gala sera défini ultérieurement.' });
+        throw new BadRequestException({
+          code: 'TICKET_NOT_SET',
+          message: 'Le tarif du gala sera défini ultérieurement.',
+        });
       }
       if (args.amountFcfa !== ticket) {
-        throw new BadRequestException({ code: 'AMOUNT_MISMATCH', message: 'Amount mismatch with current gala ticket' });
+        throw new BadRequestException({
+          code: 'AMOUNT_MISMATCH',
+          message: 'Amount mismatch with current gala ticket',
+        });
       }
     }
 
@@ -80,8 +90,8 @@ export class PaymentsService {
         paymentId: payment.id,
         amountFcfa: args.amountFcfa,
         purpose: args.purpose,
-        successUrl: args.successUrl ?? `${process.env.PUBLIC_WEB_URL ?? 'http://localhost:3000'}/payments/success?id=${payment.id}`,
-        cancelUrl: args.cancelUrl ?? `${process.env.PUBLIC_WEB_URL ?? 'http://localhost:3000'}/payments/cancel?id=${payment.id}`,
+        successUrl: args.successUrl ?? `${getPublicWebUrl()}/payments/success?id=${payment.id}`,
+        cancelUrl: args.cancelUrl ?? `${getPublicWebUrl()}/payments/cancel?id=${payment.id}`,
       });
       await this.prisma.payment.update({
         where: { id: payment.id },
@@ -168,7 +178,9 @@ export class PaymentsService {
       subject: 'Reçu de paiement - Alumni 2iE',
       text: `Merci pour votre paiement. Votre reçu : ${receiptUrl}`,
       html: `<p>Merci pour votre paiement.</p><p>Votre reçu PDF : <a href="${receiptUrl}">Télécharger</a></p>`,
-      attachments: [{ filename: `recu-${payment.id}.pdf`, content: pdf, contentType: 'application/pdf' }],
+      attachments: [
+        { filename: `recu-${payment.id}.pdf`, content: pdf, contentType: 'application/pdf' },
+      ],
     });
 
     await this.notifications.create(user.id, {

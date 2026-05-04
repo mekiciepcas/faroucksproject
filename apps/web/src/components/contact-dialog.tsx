@@ -23,17 +23,27 @@ export function ContactDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('contactRequest');
+  const tCommon = useTranslations('common');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
       <div className="card w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-lg font-bold text-brand-green">{t('title')}</h2>
-          <button onClick={onClose} aria-label="Fermer" className="p-1.5 rounded-xl hover:bg-surface-border/50">
+          <button
+            onClick={onClose}
+            aria-label={tCommon('close')}
+            className="p-1.5 rounded-xl hover:bg-surface-border/50"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -52,7 +62,11 @@ export function ContactDialog({
               value={message}
               onChange={(e) => setMessage(e.target.value)}
             />
-            {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
+            {error && (
+              <p role="alert" className="text-sm text-red-600 mt-2">
+                {error}
+              </p>
+            )}
             <button
               type="button"
               className="btn-primary w-full mt-4"

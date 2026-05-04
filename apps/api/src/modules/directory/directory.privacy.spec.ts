@@ -28,7 +28,7 @@ describe('Directory privacy invariants', () => {
   });
 
   it('hides phone when visibility is HIDDEN', () => {
-    const phoneVisibility: 'ALL' | 'CONNECTIONS' | 'HIDDEN' = 'HIDDEN';
+    const phoneVisibility = 'HIDDEN' as 'ALL' | 'CONNECTIONS' | 'HIDDEN';
     const showPhone = phoneVisibility === 'ALL';
     expect(showPhone).toBe(false);
   });

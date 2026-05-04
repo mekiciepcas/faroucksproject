@@ -14,7 +14,7 @@ interface CheckoutArgs {
 export class StripeService {
   private readonly logger = new Logger(StripeService.name);
   private readonly stripe = process.env.STRIPE_SECRET_KEY
-    ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-06-20' })
+    ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2025-02-24.acacia' })
     : null;
 
   async createCheckoutSession(args: CheckoutArgs): Promise<{ id: string; url: string }> {
@@ -51,7 +51,7 @@ export class StripeService {
     }
     return this.stripe.webhooks.constructEvent(
       rawBody,
-      Array.isArray(signature) ? signature[0]! : signature ?? '',
+      Array.isArray(signature) ? signature[0]! : (signature ?? ''),
       process.env.STRIPE_WEBHOOK_SECRET,
     );
   }

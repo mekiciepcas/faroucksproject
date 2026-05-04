@@ -20,7 +20,58 @@
     "seeAll": "Voir tout",
     "comingSoon": "Bientôt disponible",
     "tbd": "À voter en Assemblée Générale",
-    "errorGeneric": "Une erreur est survenue. Veuillez réessayer."
+    "errorGeneric": "Une erreur est survenue. Veuillez réessayer.",
+    "skipToContent": "Passer au contenu",
+    "close": "Fermer",
+    "menu": "Menu",
+    "languageSelect": "Langue",
+    "orDivider": "— ou —",
+    "searching": "Recherche…",
+    "primaryNav": "Navigation principale",
+    "ellipsis": "…",
+    "optional": "facultatif"
+  },
+  "metadata": {
+    "title": "Réseau des Alumni 2iE & EIER-ESTHER",
+    "titleTemplate": "%s — Alumni 2iE & EIER-ESTHER",
+    "description": "Plateforme officielle du réseau des Alumni 2iE & EIER-ESTHER (Chapitre Côte d'Ivoire)."
+  },
+  "nav": {
+    "mentoring": "Mentorat",
+    "payments": "Paiements",
+    "notifications": "Notifications",
+    "network": "Réseau",
+    "messages": "Messages",
+    "feed": "Fil d'actualité",
+    "institutionDashboard": "Tableau de bord institution",
+    "admin": "Administration",
+    "logout": "Se déconnecter"
+  },
+  "consent": {
+    "body": "Nous utilisons des cookies essentiels pour assurer le fonctionnement de la plateforme et garantir la sécurité de votre session. Aucune donnée n'est partagée avec des tiers à des fins publicitaires.",
+    "learnMore": "En savoir plus",
+    "accept": "J'accepte"
+  },
+  "legal": {
+    "privacy": {
+      "title": "Politique de confidentialité",
+      "lead": "Le réseau Alumni 2iE & EIER-ESTHER (Chapitre Côte d'Ivoire) traite vos données personnelles conformément au Règlement Général sur la Protection des Données (RGPD).",
+      "collectedTitle": "Données collectées",
+      "collected1": "Identité et coordonnées : nom, prénom, e-mail, téléphone (optionnel).",
+      "collected2": "Cursus académique : programme, année de diplôme, domaine d'études.",
+      "collected3": "Informations professionnelles : titre, employeur, ville, pays.",
+      "defaultTitle": "Confidentialité par défaut",
+      "defaultBody": "Conformément aux recommandations critiques du cahier des charges, le téléphone et l'e-mail sont <bold>masqués par défaut</bold>. Vous gardez le contrôle total sur la visibilité de vos coordonnées (Tous les membres / Mes connexions / Masqué). L'adresse e-mail brute n'est jamais affichée dans l'annuaire ; le contact se fait via un système de message à travers la plateforme.",
+      "rightsTitle": "Vos droits RGPD",
+      "rightsBody": "Vous pouvez à tout moment exporter vos données (<c1>POST /me/export</c1>) ou demander leur effacement (<c2>POST /me/delete</c2>) depuis la page Profil.",
+      "hostingTitle": "Hébergement",
+      "hostingBody": "Les données sont hébergées en zone UE (RGPD)."
+    },
+    "terms": {
+      "title": "Conditions d'utilisation",
+      "lead": "Ces conditions s'appliquent à tous les membres du réseau Alumni 2iE & EIER-ESTHER.",
+      "agenda": "Document de travail à valider lors de l'Assemblée Générale constitutive du 19 septembre 2026 (FSD §10)."
+    }
   },
   "splash": {
     "title": "RÉSEAU DES ALUMNI DU 2iE ET EIER-ESTHER",
@@ -62,7 +113,13 @@
     "acceptTerms": "J'accepte les conditions d'utilisation et la politique de confidentialité",
     "verifyEmail": "Veuillez vérifier votre e-mail pour activer votre compte.",
     "awaitingApproval": "Votre compte est en attente de validation par un administrateur.",
-    "twoFactor": "Code à 6 chiffres (2FA)"
+    "oauthPendingHint": "Vous vous êtes connecté avec Google ou LinkedIn, mais un administrateur doit encore valider votre compte avant d'accéder au réseau.",
+    "oauthSuspendedHint": "Ce compte est suspendu. Contactez l'équipe alumni si vous pensez qu'il s'agit d'une erreur.",
+    "twoFactor": "Code à 6 chiffres (2FA)",
+    "welcomeSubtitle": "Bienvenue dans le réseau Alumni 2iE & EIER-ESTHER.",
+    "accountCreatedTitle": "Compte créé",
+    "alreadyRegistered": "Déjà inscrit ?",
+    "signInFailed": "Échec de la connexion"
   },
   "dashboard": {
     "hello": "Bonjour {name}",
@@ -80,13 +137,30 @@
       "payments": "Paiements"
     },
     "newsTitle": "Actualités",
+    "newsSeeAll": "Voir tout",
+    "newsEmpty": "Aucune actualité publiée pour le moment.",
+    "newsNoImage": "Actualité",
     "tabs": {
       "home": "Accueil",
       "directory": "Annuaire",
       "opportunities": "Opportunités",
       "events": "Événements",
       "profile": "Profil"
-    }
+    },
+    "welcomeSubtitle": "Bienvenue dans votre espace.",
+    "quickAccess": "Accès rapide",
+    "institutionTitle": "Vue d'ensemble institutionnelle",
+    "institutionSubtitle": "Statistiques du réseau pour les administrateurs.",
+    "openAdminConsole": "Ouvrir la console d'administration",
+    "loadingAdmin": "Chargement…"
+  },
+  "news": {
+    "title": "Actualités",
+    "subtitle": "Annonces du réseau publiées par l’équipe.",
+    "loading": "Chargement…",
+    "empty": "Aucun article pour le moment.",
+    "notFound": "Article introuvable.",
+    "back": "Toutes les actualités"
   },
   "directory": {
     "title": "Annuaire",
@@ -100,7 +174,12 @@
     },
     "contact": "Contacter",
     "membersOnly": "Réservé aux membres à jour de cotisation",
-    "noResults": "Aucun alumni trouvé pour ces critères."
+    "noResults": "Aucun alumni trouvé pour ces critères.",
+    "viewList": "Liste",
+    "viewMap": "Carte",
+    "mapHint": "Vue agrégée par pays (aucune position personnelle).",
+    "mapEmpty": "Pas encore assez de données pour afficher la carte.",
+    "searching": "Recherche…"
   },
   "contactRequest": {
     "title": "Envoyer un message",
@@ -111,13 +190,32 @@
   },
   "opportunities": {
     "title": "Opportunités",
-    "tabs": { "all": "Tout", "jobs": "Emplois", "projects": "Projets", "internships": "Stages", "partnerships": "Partenariats" },
+    "tabs": {
+      "all": "Tout",
+      "jobs": "Emplois",
+      "projects": "Projets",
+      "internships": "Stages",
+      "partnerships": "Partenariats"
+    },
     "post": "Publier une opportunité",
     "relevantForMe": "Pertinent pour moi",
     "noResults": "Aucune opportunité disponible pour le moment.",
     "applyOnSite": "Voir l'offre",
     "shareLinkedin": "Partager sur LinkedIn",
-    "shareWhatsapp": "Partager sur WhatsApp"
+    "shareWhatsapp": "Partager sur WhatsApp",
+    "apply": "Postuler",
+    "applyTitle": "Postuler",
+    "applyAlready": "Vous avez déjà postulé",
+    "externalApply": "Postuler sur le site de l'entreprise",
+    "applyDataNotice": "L'administrateur de la communauté verra votre nom, votre e-mail, votre programme, votre année et votre téléphone (si partagé).",
+    "applyDataNoticeConfirm": "J'accepte de partager ces informations avec l'administrateur.",
+    "applyCoverLetterLabel": "Lettre de motivation (facultatif)",
+    "applyCvUrlLabel": "Lien CV (facultatif)",
+    "applySubmit": "Envoyer la candidature",
+    "applySubmitting": "Envoi…",
+    "withdraw": "Retirer la candidature",
+    "myApplicationsTitle": "Mes candidatures",
+    "myApplicationsEmpty": "Vous n'avez pas encore de candidature."
   },
   "events": {
     "title": "Événements",
@@ -127,7 +225,11 @@
     "addToCalendar": "Ajouter au calendrier",
     "online": "En ligne",
     "ticketPrice": "Tarif",
-    "free": "Gratuit"
+    "free": "Gratuit",
+    "meetLink": "Lien visioconférence",
+    "joinOnline": "Rejoindre en ligne",
+    "postEventTitle": "Compte-rendu",
+    "postEventPhotos": "Photos"
   },
   "mentoring": {
     "title": "Mentorat",
@@ -143,7 +245,19 @@
       "title": "Trouver un mentor",
       "body": "Bénéficiez de l'expertise d'un alumni confirmé.",
       "cta": "Je cherche un mentor"
-    }
+    },
+    "myRequestsLink": "Mes demandes de mentorat",
+    "requestsTitle": "Mes demandes",
+    "progressTitle": "Notes de suivi",
+    "progressPlaceholder": "Ajouter une note de progression…",
+    "progressSend": "Enregistrer",
+    "rateTitle": "Clôturer et noter (mentoré)",
+    "ratingLabel": "Note (1–5)",
+    "feedbackLabel": "Commentaire (optionnel)",
+    "rateSubmit": "Envoyer l’évaluation",
+    "noRequests": "Aucune demande pour le moment.",
+    "evaluationSummary": "Évaluation : {rating}/5",
+    "durationMonths": "{months} mois"
   },
   "payments": {
     "title": "Paiements",
@@ -159,6 +273,7 @@
       "subtitle": "Lancement officiel du réseau - 28 nov. 2026"
     },
     "payNow": "Payer maintenant",
+    "mobileMoney": "Mobile Money",
     "method": {
       "card": "Carte bancaire",
       "orange": "Orange Money",
@@ -167,7 +282,8 @@
       "moov": "Moov Money"
     },
     "receiptEmailed": "Le reçu vous sera envoyé par e-mail.",
-    "history": "Historique des paiements"
+    "history": "Historique des paiements",
+    "historyEmpty": "Aucun paiement à afficher."
   },
   "profile": {
     "title": "Profil",
@@ -184,9 +300,26 @@
         "CONNECTIONS": "Connexions uniquement",
         "HIDDEN": "Masqué"
       },
-      "hiddenByDefault": "Le téléphone et l'e-mail sont masqués par défaut conformément au RGPD."
+      "hiddenByDefault": "Le téléphone et l'e-mail sont masqués par défaut conformément au RGPD.",
+      "opportunityAlertsEmail": "Recevoir un e-mail lorsqu’une opportunité correspond à mon profil (pays ou domaine)."
     },
-    "membership": { "active": "Membre à jour", "renewalRequired": "Renouvellement requis" }
+    "membership": { "active": "Membre à jour", "renewalRequired": "Renouvellement requis" },
+    "fields": {
+      "title": "Titre",
+      "employer": "Employeur",
+      "city": "Ville",
+      "country": "Pays",
+      "program": "Programme",
+      "graduationYear": "Année",
+      "fieldOfStudy": "Domaine",
+      "linkedinUrl": "LinkedIn",
+      "phone": "Téléphone"
+    },
+    "gdprTitle": "RGPD",
+    "gdprIntro": "Vous pouvez exporter vos données ou supprimer votre compte à tout moment.",
+    "exportMyData": "Exporter mes données",
+    "deleteMyAccount": "Supprimer mon compte",
+    "deleteConfirm": "Confirmer la suppression définitive de votre compte ?"
   },
   "notifications": {
     "title": "Notifications",
@@ -202,7 +335,89 @@
     "settings": "Paramètres",
     "auditLog": "Journal d'audit",
     "exports": "Exports CSV",
-    "collection": "Collecte"
+    "collection": "Collecte",
+    "sidebarBrand": "Admin",
+    "navOverview": "Vue d'ensemble",
+    "navUsers": "Membres",
+    "navApprovals": "Validations",
+    "navEvents": "Événements",
+    "navOpportunities": "Opportunités",
+    "navCollection": "Collecte",
+    "navExports": "Exports CSV",
+    "navAudit": "Audit log",
+    "navSettings": "Paramètres",
+    "backToApp": "← Retour à l'app",
+    "homeTitle": "Vue d'ensemble",
+    "totalCollected": "Total collecté",
+    "membershipPaidCount": "Cotisations payées",
+    "galaTicketsCount": "Tickets gala",
+    "pendingValidationsCard": "Validations en attente",
+    "actionRequiredTitle": "Action requise",
+    "actionRequiredBody": "La cotisation annuelle n'est pas encore définie. Validez le montant à l'Assemblée Générale puis enregistrez-le dans membership_fee_fcfa depuis la page Paramètres.",
+    "usersTitle": "Membres",
+    "searchUsersPlaceholder": "Rechercher…",
+    "statusAll": "Tous statuts",
+    "statusPending": "En attente",
+    "statusActive": "Actif",
+    "statusSuspended": "Suspendu",
+    "colName": "Nom",
+    "colEmail": "E-mail",
+    "colRole": "Rôle",
+    "colStatus": "Statut",
+    "colMembership": "Cotisation",
+    "colRegistered": "Inscrit",
+    "approvalsTitle": "Validations en attente",
+    "approvalsEmpty": "Aucune demande en attente.",
+    "collectionTitle": "Collecte",
+    "collectionByMonth": "Collecte par mois",
+    "exportsTitle": "Exports CSV",
+    "exportDownload": "Télécharger CSV",
+    "exportMembers": "Membres",
+    "exportPayments": "Paiements",
+    "exportOpportunities": "Opportunités",
+    "exportEvents": "Événements",
+    "auditTitle": "Journal d'audit",
+    "auditColDate": "Date",
+    "auditColAction": "Action",
+    "auditColEntity": "Entité",
+    "auditColId": "ID",
+    "auditColActor": "Acteur",
+    "settingsTitle": "Paramètres globaux",
+    "settingsIntro": "Toutes les valeurs dépendantes de l'Assemblée Générale sont éditables ici (FSD §10), sans redéploiement.",
+    "settingsSave": "Enregistrer",
+    "settingsFieldNetworkName": "Nom du réseau (FSD Note Critique 1)",
+    "settingsHelpNetworkName": "Validable en AG.",
+    "settingsFieldMembershipFee": "Cotisation annuelle (FCFA) — FSD Note Critique 2",
+    "settingsHelpMembershipFee": "Laisser vide tant que non voté en AG.",
+    "settingsFieldGalaTicket": "Ticket Gala (FCFA)",
+    "settingsFieldPrivacyUrl": "URL politique de confidentialité",
+    "settingsFieldTermsUrl": "URL conditions d'utilisation",
+    "settingsFieldAgValidated": "Date de validation AG (ISO)",
+    "eventsTitle": "Gestion des événements",
+    "eventsUpcoming": "À venir",
+    "eventsPast": "Passés",
+    "eventsListEmpty": "Aucun événement.",
+    "eventsViewRegistrations": "Voir les inscrits",
+    "eventsRegisteredCount": "inscrits",
+    "eventsRegistrationsTitle": "Inscriptions à l'événement",
+    "eventsRegistrationsEmpty": "Aucune inscription pour cet événement.",
+    "opportunitiesTitle": "Gestion des opportunités",
+    "opportunitiesListEmpty": "Aucune opportunité.",
+    "opportunitiesViewApplications": "Voir les candidatures",
+    "opportunitiesApplicationsTitle": "Candidatures",
+    "opportunitiesApplicationsEmpty": "Aucune candidature pour cette opportunité.",
+    "applicationCoverLetter": "Lettre de motivation",
+    "applicationCv": "Lien CV",
+    "applicationAdminNote": "Note administrateur",
+    "applicationSaveNote": "Enregistrer",
+    "applicationStatusPlaceholder": "Statut",
+    "applicantDataNotice": "Les champs ci-dessous sont visibles par les administrateurs, avec le consentement des membres dans le cadre des règles RGPD/KVKK.",
+    "csvDownload": "Télécharger CSV",
+    "phoneNotShared": "Membre n'a pas partagé",
+    "colPhone": "Téléphone",
+    "colProgram": "Programme",
+    "colGraduationYear": "Année de promotion",
+    "colCountry": "Pays"
   },
   "lowBandwidth": {
     "label": "Mode économie de données",

@@ -20,7 +20,58 @@
     "seeAll": "See all",
     "comingSoon": "Coming soon",
     "tbd": "To be voted at the General Assembly",
-    "errorGeneric": "An error occurred. Please try again."
+    "errorGeneric": "An error occurred. Please try again.",
+    "skipToContent": "Skip to content",
+    "close": "Close",
+    "menu": "Menu",
+    "languageSelect": "Language",
+    "orDivider": "— or —",
+    "searching": "Searching…",
+    "primaryNav": "Primary navigation",
+    "ellipsis": "…",
+    "optional": "optional"
+  },
+  "metadata": {
+    "title": "Alumni Network 2iE & EIER-ESTHER",
+    "titleTemplate": "%s — Alumni 2iE & EIER-ESTHER",
+    "description": "Official platform of the 2iE & EIER-ESTHER alumni network (Côte d'Ivoire chapter)."
+  },
+  "nav": {
+    "mentoring": "Mentoring",
+    "payments": "Payments",
+    "notifications": "Notifications",
+    "network": "Network",
+    "messages": "Messages",
+    "feed": "Feed",
+    "institutionDashboard": "Institution dashboard",
+    "admin": "Administration",
+    "logout": "Sign out"
+  },
+  "consent": {
+    "body": "We use essential cookies to run the platform and keep your session secure. No data is shared with third parties for advertising.",
+    "learnMore": "Learn more",
+    "accept": "I accept"
+  },
+  "legal": {
+    "privacy": {
+      "title": "Privacy policy",
+      "lead": "The 2iE & EIER-ESTHER alumni network (Côte d'Ivoire chapter) processes your personal data in line with the GDPR.",
+      "collectedTitle": "Data we collect",
+      "collected1": "Identity and contact details: name, email, phone (optional).",
+      "collected2": "Academic record: programme, graduation year, field of study.",
+      "collected3": "Professional information: job title, employer, city, country.",
+      "defaultTitle": "Privacy by default",
+      "defaultBody": "As required by the specification, phone and email are <bold>hidden by default</bold>. You fully control how your contact details appear (All members / My connections / Hidden). Raw email is never shown in the directory; contact goes through the platform messaging system.",
+      "rightsTitle": "Your GDPR rights",
+      "rightsBody": "You may export your data (<c1>POST /me/export</c1>) or request deletion (<c2>POST /me/delete</c2>) at any time from your Profile page.",
+      "hostingTitle": "Hosting",
+      "hostingBody": "Data is hosted in the EU (GDPR)."
+    },
+    "terms": {
+      "title": "Terms of use",
+      "lead": "These terms apply to all members of the 2iE & EIER-ESTHER alumni network.",
+      "agenda": "Working document to be approved at the constitutive General Assembly on September 19, 2026 (FSD §10)."
+    }
   },
   "splash": {
     "title": "ALUMNI NETWORK OF 2iE AND EIER-ESTHER",
@@ -61,8 +112,13 @@
     "withLinkedIn": "Continue with LinkedIn",
     "acceptTerms": "I accept the terms of use and the privacy policy",
     "verifyEmail": "Please check your email to activate your account.",
-    "awaitingApproval": "Your account is awaiting admin approval.",
-    "twoFactor": "6-digit code (2FA)"
+    "oauthPendingHint": "You signed in with Google or LinkedIn, but an administrator must still approve your account before you can use the network.",
+    "oauthSuspendedHint": "This account is suspended. Contact the alumni office if you think this is a mistake.",
+    "twoFactor": "6-digit code (2FA)",
+    "welcomeSubtitle": "Welcome to the 2iE & EIER-ESTHER alumni network.",
+    "accountCreatedTitle": "Account created",
+    "alreadyRegistered": "Already registered?",
+    "signInFailed": "Sign-in failed"
   },
   "dashboard": {
     "hello": "Hello {name}",
@@ -80,13 +136,30 @@
       "payments": "Payments"
     },
     "newsTitle": "News",
+    "newsSeeAll": "See all",
+    "newsEmpty": "No news published yet.",
+    "newsNoImage": "News",
     "tabs": {
       "home": "Home",
       "directory": "Directory",
       "opportunities": "Opportunities",
       "events": "Events",
       "profile": "Profile"
-    }
+    },
+    "welcomeSubtitle": "Welcome to your space.",
+    "quickAccess": "Quick access",
+    "institutionTitle": "Institution overview",
+    "institutionSubtitle": "Network statistics for administrators.",
+    "openAdminConsole": "Open admin console",
+    "loadingAdmin": "Loading…"
+  },
+  "news": {
+    "title": "News",
+    "subtitle": "Network announcements from the team.",
+    "loading": "Loading…",
+    "empty": "No articles yet.",
+    "notFound": "Article not found.",
+    "back": "All news"
   },
   "directory": {
     "title": "Directory",
@@ -100,7 +173,12 @@
     },
     "contact": "Contact",
     "membersOnly": "Available to members in good standing",
-    "noResults": "No alumni found for these criteria."
+    "noResults": "No alumni found for these criteria.",
+    "viewList": "List",
+    "viewMap": "Map",
+    "mapHint": "Aggregated by country (no personal coordinates).",
+    "mapEmpty": "Not enough data to show the map yet.",
+    "searching": "Searching…"
   },
   "contactRequest": {
     "title": "Send a message",
@@ -111,13 +189,32 @@
   },
   "opportunities": {
     "title": "Opportunities",
-    "tabs": { "all": "All", "jobs": "Jobs", "projects": "Projects", "internships": "Internships", "partnerships": "Partnerships" },
+    "tabs": {
+      "all": "All",
+      "jobs": "Jobs",
+      "projects": "Projects",
+      "internships": "Internships",
+      "partnerships": "Partnerships"
+    },
     "post": "Post an opportunity",
     "relevantForMe": "Relevant for me",
     "noResults": "No opportunities available right now.",
     "applyOnSite": "View posting",
     "shareLinkedin": "Share on LinkedIn",
-    "shareWhatsapp": "Share on WhatsApp"
+    "shareWhatsapp": "Share on WhatsApp",
+    "apply": "Apply",
+    "applyTitle": "Apply",
+    "applyAlready": "You already applied",
+    "externalApply": "Apply on company site",
+    "applyDataNotice": "When the community admin reviews your application, they will see your name, email, program, graduation year and phone (if shared).",
+    "applyDataNoticeConfirm": "I agree to share the data above with the admin.",
+    "applyCoverLetterLabel": "Cover letter (optional)",
+    "applyCvUrlLabel": "CV link (optional)",
+    "applySubmit": "Submit application",
+    "applySubmitting": "Submitting…",
+    "withdraw": "Withdraw application",
+    "myApplicationsTitle": "My applications",
+    "myApplicationsEmpty": "You have no applications yet."
   },
   "events": {
     "title": "Events",
@@ -127,7 +224,11 @@
     "addToCalendar": "Add to calendar",
     "online": "Online",
     "ticketPrice": "Price",
-    "free": "Free"
+    "free": "Free",
+    "meetLink": "Video call link",
+    "joinOnline": "Join online",
+    "postEventTitle": "After the event",
+    "postEventPhotos": "Photos"
   },
   "mentoring": {
     "title": "Mentoring",
@@ -143,7 +244,19 @@
       "title": "Find a mentor",
       "body": "Benefit from the expertise of an experienced alumni.",
       "cta": "I look for a mentor"
-    }
+    },
+    "myRequestsLink": "My mentoring requests",
+    "requestsTitle": "My requests",
+    "progressTitle": "Progress notes",
+    "progressPlaceholder": "Add a progress note…",
+    "progressSend": "Save note",
+    "rateTitle": "Close and rate (mentee)",
+    "ratingLabel": "Rating (1–5)",
+    "feedbackLabel": "Comment (optional)",
+    "rateSubmit": "Submit review",
+    "noRequests": "No requests yet.",
+    "evaluationSummary": "Rating: {rating}/5",
+    "durationMonths": "{months} months"
   },
   "payments": {
     "title": "Payments",
@@ -159,6 +272,7 @@
       "subtitle": "Network official launch - Nov 28, 2026"
     },
     "payNow": "Pay now",
+    "mobileMoney": "Mobile Money",
     "method": {
       "card": "Credit card",
       "orange": "Orange Money",
@@ -167,7 +281,8 @@
       "moov": "Moov Money"
     },
     "receiptEmailed": "Receipt will be emailed to you.",
-    "history": "Payment history"
+    "history": "Payment history",
+    "historyEmpty": "No payments to show."
   },
   "profile": {
     "title": "Profile",
@@ -184,7 +299,8 @@
         "CONNECTIONS": "Connections only",
         "HIDDEN": "Hidden"
       },
-      "hiddenByDefault": "Phone and email are hidden by default per GDPR."
+      "hiddenByDefault": "Phone and email are hidden by default per GDPR.",
+      "opportunityAlertsEmail": "Email me when an opportunity matches my profile (country or field)."
     },
     "membership": { "active": "Active member", "renewalRequired": "Renewal required" }
   },
@@ -202,7 +318,89 @@
     "settings": "Settings",
     "auditLog": "Audit log",
     "exports": "CSV exports",
-    "collection": "Collection"
+    "collection": "Collection",
+    "sidebarBrand": "Admin",
+    "navOverview": "Overview",
+    "navUsers": "Members",
+    "navApprovals": "Approvals",
+    "navEvents": "Events",
+    "navOpportunities": "Opportunities",
+    "navCollection": "Collection",
+    "navExports": "CSV exports",
+    "navAudit": "Audit log",
+    "navSettings": "Settings",
+    "backToApp": "← Back to app",
+    "homeTitle": "Overview",
+    "totalCollected": "Total collected",
+    "membershipPaidCount": "Memberships paid",
+    "galaTicketsCount": "Gala tickets",
+    "pendingValidationsCard": "Pending approvals",
+    "actionRequiredTitle": "Action required",
+    "actionRequiredBody": "The annual membership fee is not set yet. Approve the amount at the General Assembly, then save it in membership_fee_fcfa on the Settings page.",
+    "usersTitle": "Members",
+    "searchUsersPlaceholder": "Search…",
+    "statusAll": "All statuses",
+    "statusPending": "Pending",
+    "statusActive": "Active",
+    "statusSuspended": "Suspended",
+    "colName": "Name",
+    "colEmail": "Email",
+    "colRole": "Role",
+    "colStatus": "Status",
+    "colMembership": "Membership",
+    "colRegistered": "Registered",
+    "approvalsTitle": "Pending approvals",
+    "approvalsEmpty": "No pending requests.",
+    "collectionTitle": "Collection",
+    "collectionByMonth": "Collection by month",
+    "exportsTitle": "CSV exports",
+    "exportDownload": "Download CSV",
+    "exportMembers": "Members",
+    "exportPayments": "Payments",
+    "exportOpportunities": "Opportunities",
+    "exportEvents": "Events",
+    "auditTitle": "Audit log",
+    "auditColDate": "Date",
+    "auditColAction": "Action",
+    "auditColEntity": "Entity",
+    "auditColId": "ID",
+    "auditColActor": "Actor",
+    "settingsTitle": "Global settings",
+    "settingsIntro": "Values that depend on the General Assembly can be edited here (FSD §10) without redeploying.",
+    "settingsSave": "Save",
+    "settingsFieldNetworkName": "Network name (FSD critical note 1)",
+    "settingsHelpNetworkName": "Subject to GA approval.",
+    "settingsFieldMembershipFee": "Annual membership (FCFA) — FSD critical note 2",
+    "settingsHelpMembershipFee": "Leave empty until voted at the GA.",
+    "settingsFieldGalaTicket": "Gala ticket (FCFA)",
+    "settingsFieldPrivacyUrl": "Privacy policy URL",
+    "settingsFieldTermsUrl": "Terms of use URL",
+    "settingsFieldAgValidated": "GA validation date (ISO)",
+    "eventsTitle": "Event management",
+    "eventsUpcoming": "Upcoming",
+    "eventsPast": "Past",
+    "eventsListEmpty": "No events.",
+    "eventsViewRegistrations": "View registrations",
+    "eventsRegisteredCount": "registered",
+    "eventsRegistrationsTitle": "Event registrations",
+    "eventsRegistrationsEmpty": "No registrations for this event.",
+    "opportunitiesTitle": "Opportunity management",
+    "opportunitiesListEmpty": "No opportunities.",
+    "opportunitiesViewApplications": "View applications",
+    "opportunitiesApplicationsTitle": "Opportunity applications",
+    "opportunitiesApplicationsEmpty": "No applications for this opportunity.",
+    "applicationCoverLetter": "Cover letter",
+    "applicationCv": "CV link",
+    "applicationAdminNote": "Admin note",
+    "applicationSaveNote": "Save",
+    "applicationStatusPlaceholder": "Status",
+    "applicantDataNotice": "The fields below are visible to community admins, with members' consent under data-protection rules.",
+    "csvDownload": "Download CSV",
+    "phoneNotShared": "Member did not share",
+    "colPhone": "Phone",
+    "colProgram": "Program",
+    "colGraduationYear": "Graduation year",
+    "colCountry": "Country"
   },
   "lowBandwidth": {
     "label": "Low-bandwidth mode",

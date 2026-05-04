@@ -1,6 +1,14 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 
+import { getPublicWebUrl } from '../../config/public-url';
+import { MailService } from '../mail/mail.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -19,6 +27,7 @@ export class OpportunitiesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly mail: MailService,
   ) {}
 
   async list(viewerId: string, args: ListArgs) {
@@ -79,11 +88,19 @@ export class OpportunitiesService {
     return this.serialize(o);
   }
 
-  async create(authorId: string, dto: Parameters<OpportunitiesService['list']>[1] extends never ? never : Record<string, unknown>) {
+  async create(
+    authorId: string,
+    dto: Parameters<OpportunitiesService['list']>[1] extends never
+      ? never
+      : Record<string, unknown>,
+  ) {
     // Permission: author must be VERIFIED or ADMIN (FSD §4.3).
     const u = await this.prisma.user.findUnique({ where: { id: authorId } });
     if (!u || (u.role !== 'VERIFIED' && u.role !== 'ADMIN')) {
-      throw new ForbiddenException({ code: 'INSUFFICIENT_ROLE', message: 'Only verified members can post opportunities' });
+      throw new ForbiddenException({
+        code: 'INSUFFICIENT_ROLE',
+        message: 'Only verified members can post opportunities',
+      });
     }
 
     const created = await this.prisma.opportunity.create({
@@ -95,7 +112,7 @@ export class OpportunitiesService {
     });
 
     // Fan-out: notify users whose profile matches sector or country (FSD §4.3 - email alerts).
-    void this.fanOut(created.id, created.country, created.sector);
+    void this.fanOut(created.id, created.authorId, created.title, created.country, created.sector);
 
     return this.serialize(created);
   }
@@ -125,32 +142,192 @@ export class OpportunitiesService {
   }
 
   // -----------------------------------------------------------------------
+  // Internal application flow
 
-  private async fanOut(opportunityId: string, country: string, sector: string) {
+  async apply(
+    opportunityId: string,
+    userId: string,
+    dto: { coverLetter?: string; cvUrl?: string },
+  ) {
+    const opportunity = await this.prisma.opportunity.findUnique({
+      where: { id: opportunityId },
+    });
+    if (!opportunity) throw new NotFoundException('Opportunity not found');
+    if (opportunity.isArchived) {
+      throw new BadRequestException({
+        code: 'OPPORTUNITY_ARCHIVED',
+        message: 'Opportunity is archived',
+      });
+    }
+    if (opportunity.expiresAt && opportunity.expiresAt < new Date()) {
+      throw new BadRequestException({
+        code: 'OPPORTUNITY_EXPIRED',
+        message: 'Opportunity has expired',
+      });
+    }
+    if (opportunity.authorId === userId) {
+      throw new BadRequestException({
+        code: 'AUTHOR_CANNOT_APPLY',
+        message: 'Authors cannot apply to their own opportunity',
+      });
+    }
+
+    const existing = await this.prisma.opportunityApplication.findUnique({
+      where: { opportunityId_userId: { opportunityId, userId } },
+    });
+    if (existing) {
+      throw new ConflictException({
+        code: 'ALREADY_APPLIED',
+        message: 'You already applied to this opportunity',
+      });
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { profile: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    const phoneShared = user.profile?.phoneVisibility !== 'HIDDEN';
+    const snapshot = {
+      fullName: `${user.firstName} ${user.lastName}`.trim(),
+      email: user.email,
+      phone: phoneShared ? (user.profile?.phone ?? null) : null,
+      program: user.profile?.program ?? null,
+      graduationYear: user.profile?.graduationYear ?? null,
+      fieldOfStudy: user.profile?.fieldOfStudy ?? null,
+      city: user.profile?.city ?? null,
+      country: user.profile?.country ?? null,
+      linkedinUrl: user.profile?.linkedinUrl ?? null,
+      websiteUrl: user.profile?.websiteUrl ?? null,
+      bio: user.profile?.bio ?? null,
+      photoUrl: user.profile?.photoUrl ?? null,
+    } as const;
+
+    const created = await this.prisma.opportunityApplication.create({
+      data: {
+        opportunityId,
+        userId,
+        coverLetter: dto.coverLetter,
+        cvUrl: dto.cvUrl,
+        snapshot: snapshot as unknown as Prisma.InputJsonValue,
+      },
+    });
+
+    void this.notifyAdminsNewApplication(opportunity.id, opportunity.title, snapshot.fullName);
+
+    await this.notifications.create(userId, {
+      type: 'opportunity_application_submitted',
+      title: 'Başvurunuz alındı',
+      body: `« ${opportunity.title} » başvurunuz iletildi.`,
+      targetUrl: `/opportunities/${opportunityId}`,
+    });
+
+    return this.serializeApplication(created);
+  }
+
+  async myApplications(userId: string) {
+    const items = await this.prisma.opportunityApplication.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      include: { opportunity: true },
+    });
+    return items.map((a) => ({
+      id: a.id,
+      status: a.status,
+      createdAt: a.createdAt.toISOString(),
+      coverLetter: a.coverLetter,
+      cvUrl: a.cvUrl,
+      adminNote: a.adminNote,
+      opportunity: {
+        id: a.opportunity.id,
+        title: a.opportunity.title,
+        company: a.opportunity.company,
+        type: a.opportunity.type,
+      },
+    }));
+  }
+
+  async withdrawApplication(applicationId: string, userId: string) {
+    const app = await this.prisma.opportunityApplication.findUnique({
+      where: { id: applicationId },
+    });
+    if (!app) throw new NotFoundException('Application not found');
+    if (app.userId !== userId) {
+      throw new ForbiddenException({ code: 'NOT_OWNER', message: 'Not the applicant' });
+    }
+    if (app.status === 'WITHDRAWN') return { ok: true as const };
+    await this.prisma.opportunityApplication.update({
+      where: { id: applicationId },
+      data: { status: 'WITHDRAWN' },
+    });
+    return { ok: true as const };
+  }
+
+  async myApplicationFor(opportunityId: string, userId: string) {
+    const app = await this.prisma.opportunityApplication.findUnique({
+      where: { opportunityId_userId: { opportunityId, userId } },
+    });
+    return app ? this.serializeApplication(app) : null;
+  }
+
+  // -----------------------------------------------------------------------
+
+  private async fanOut(
+    opportunityId: string,
+    authorId: string,
+    title: string,
+    country: string,
+    sector: string,
+  ) {
+    const baseUrl = getPublicWebUrl();
+    const targetPath = `/opportunities/${opportunityId}`;
+
     const matches = await this.prisma.user.findMany({
       where: {
         deletedAt: null,
         status: 'ACTIVE',
+        NOT: { id: authorId },
         profile: {
           is: { OR: [{ country }, { fieldOfStudy: { contains: sector, mode: 'insensitive' } }] },
         },
       },
-      select: { id: true },
+      select: { id: true, email: true, profile: { select: { opportunityAlertsEmail: true } } },
       take: 500,
     });
+
     await Promise.all(
       matches.map((m) =>
         this.notifications.create(m.id, {
           type: 'opportunity_new',
           title: 'Nouvelle opportunité pertinente',
           body: 'Une nouvelle opportunité correspond à votre profil.',
-          targetUrl: `/opportunities/${opportunityId}`,
+          targetUrl: targetPath,
         }),
       ),
     );
+
+    const link = `${baseUrl.replace(/\/$/, '')}${targetPath}`;
+    const emailBody = `Une nouvelle opportunité pourrait vous intéresser : « ${title} ».\n\nVoir : ${link}`;
+    const emailHtml = `<p>Une nouvelle opportunité pourrait vous intéresser : <strong>${title}</strong>.</p><p><a href="${link}">Ouvrir l’opportunité</a></p>`;
+
+    let emailsSent = 0;
+    const maxEmails = 50;
+    for (const m of matches) {
+      if (!m.profile?.opportunityAlertsEmail || emailsSent >= maxEmails) continue;
+      await this.mail.send({
+        to: m.email,
+        subject: `Nouvelle opportunité — ${title}`,
+        text: emailBody,
+        html: emailHtml,
+      });
+      emailsSent += 1;
+    }
   }
 
-  private serialize(o: Prisma.OpportunityGetPayload<{ include: { author: { include: { profile: true } } } }>) {
+  private serialize(
+    o: Prisma.OpportunityGetPayload<{ include: { author: { include: { profile: true } } } }>,
+  ) {
     return {
       id: o.id,
       type: o.type,
@@ -170,5 +347,54 @@ export class OpportunitiesService {
         photoUrl: o.author.profile?.photoUrl ?? null,
       },
     };
+  }
+
+  private serializeApplication(a: Prisma.OpportunityApplicationGetPayload<true>) {
+    return {
+      id: a.id,
+      opportunityId: a.opportunityId,
+      status: a.status,
+      coverLetter: a.coverLetter,
+      cvUrl: a.cvUrl,
+      adminNote: a.adminNote,
+      createdAt: a.createdAt.toISOString(),
+      updatedAt: a.updatedAt.toISOString(),
+    };
+  }
+
+  private async notifyAdminsNewApplication(
+    opportunityId: string,
+    title: string,
+    applicantName: string,
+  ) {
+    const baseUrl = getPublicWebUrl().replace(/\/$/, '');
+    const targetPath = `/admin/opportunities/${opportunityId}/applications`;
+    const link = `${baseUrl}${targetPath}`;
+
+    const admins = await this.prisma.user.findMany({
+      where: { role: 'ADMIN', status: 'ACTIVE', deletedAt: null },
+      select: { id: true, email: true },
+      take: 25,
+    });
+
+    await Promise.all(
+      admins.map((a) =>
+        this.notifications.create(a.id, {
+          type: 'opportunity_application_new',
+          title: `Yeni başvuru: ${title}`,
+          body: `${applicantName} başvurdu.`,
+          targetUrl: targetPath,
+        }),
+      ),
+    );
+
+    for (const a of admins) {
+      await this.mail.send({
+        to: a.email,
+        subject: `Yeni başvuru – ${title}`,
+        text: `${applicantName} « ${title} » ilanına başvurdu.\n\nYönetim paneli: ${link}`,
+        html: `<p><strong>${applicantName}</strong> « ${title} » ilanına başvurdu.</p><p><a href="${link}">Yönetim panelinde aç</a></p>`,
+      });
+    }
   }
 }

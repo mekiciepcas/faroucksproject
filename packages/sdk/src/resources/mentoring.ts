@@ -1,5 +1,6 @@
 import type {
   MentoringOverview,
+  MentorshipProgressDto,
   RateMentorshipDto,
   RegisterMentorDto,
   RequestMentorshipDto,
@@ -18,6 +19,12 @@ export interface MentorshipRequest {
   rating: number | null;
   feedback: string | null;
   createdAt: string;
+  progressEntries: Array<{
+    id: string;
+    body: string;
+    createdAt: string;
+    author: { id: string; fullName: string };
+  }>;
 }
 
 export const mentoring = (c: AlumniClient) => ({
@@ -27,6 +34,13 @@ export const mentoring = (c: AlumniClient) => ({
   requestMentorship: (dto: RequestMentorshipDto) =>
     c.request<MentorshipRequest>('mentoring/requests', { method: 'POST', json: dto }),
   myRequests: () => c.request<MentorshipRequest[]>('mentoring/requests/me'),
+  addProgress: (id: string, dto: MentorshipProgressDto) =>
+    c.request<{
+      id: string;
+      body: string;
+      createdAt: string;
+      author: { id: string; fullName: string };
+    }>(`mentoring/requests/${id}/progress`, { method: 'POST', json: dto }),
   rate: (id: string, dto: RateMentorshipDto) =>
     c.request<MentorshipRequest>(`mentoring/requests/${id}/rate`, { method: 'POST', json: dto }),
 });

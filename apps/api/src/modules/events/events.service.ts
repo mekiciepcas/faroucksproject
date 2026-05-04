@@ -70,6 +70,8 @@ export class EventsService {
         capacity: e.capacity,
         registeredCount: e._count.registrations,
         isRegistered: registeredSet.has(e.id),
+        postEventSummary: e.postEventSummary,
+        postEventPhotoUrls: e.postEventPhotoUrls,
       })),
       page: args.page,
       pageSize: args.pageSize,
@@ -80,9 +82,57 @@ export class EventsService {
 
   async create(organizerId: string, role: string, dto: Prisma.EventUncheckedCreateInput) {
     if (role !== 'ADMIN' && role !== 'VERIFIED') {
-      throw new ForbiddenException({ code: 'INSUFFICIENT_ROLE', message: 'Only verified members can create events' });
+      throw new ForbiddenException({
+        code: 'INSUFFICIENT_ROLE',
+        message: 'Only verified members can create events',
+      });
     }
     return this.prisma.event.create({ data: { ...dto, organizerId } });
+  }
+
+  async update(
+    eventId: string,
+    userId: string,
+    role: string,
+    dto: Prisma.EventUncheckedUpdateInput,
+  ) {
+    const event = await this.prisma.event.findUnique({ where: { id: eventId } });
+    if (!event) throw new NotFoundException('Event not found');
+    if (role !== 'ADMIN' && event.organizerId !== userId) {
+      throw new ForbiddenException({
+        code: 'NOT_ORGANIZER',
+        message: 'Only the organizer or an admin can update this event',
+      });
+    }
+    return this.prisma.event.update({ where: { id: eventId }, data: dto });
+  }
+
+  async getOne(eventId: string, viewerId: string) {
+    const event = await this.prisma.event.findUnique({
+      where: { id: eventId },
+      include: { _count: { select: { registrations: true } } },
+    });
+    if (!event) throw new NotFoundException('Event not found');
+    const reg = await this.prisma.eventRegistration.findUnique({
+      where: { eventId_userId: { eventId, userId: viewerId } },
+    });
+    return {
+      id: event.id,
+      title: event.title,
+      type: event.type,
+      startsAt: event.startsAt.toISOString(),
+      endsAt: event.endsAt.toISOString(),
+      location: event.location,
+      onlineUrl: event.onlineUrl,
+      coverUrl: event.coverUrl,
+      description: event.description,
+      ticketPriceFcfa: event.ticketPriceFcfa,
+      capacity: event.capacity,
+      registeredCount: event._count.registrations,
+      isRegistered: reg?.status === 'REGISTERED',
+      postEventSummary: event.postEventSummary,
+      postEventPhotoUrls: event.postEventPhotoUrls,
+    };
   }
 
   async register(eventId: string, userId: string) {
@@ -91,7 +141,8 @@ export class EventsService {
       include: { _count: { select: { registrations: true } } },
     });
     if (!event) throw new NotFoundException('Event not found');
-    if (event.startsAt < new Date()) throw new ForbiddenException({ code: 'EVENT_PAST', message: 'Event has already started' });
+    if (event.startsAt < new Date())
+      throw new ForbiddenException({ code: 'EVENT_PAST', message: 'Event has already started' });
     if (event.capacity && event._count.registrations >= event.capacity) {
       throw new ForbiddenException({ code: 'EVENT_FULL', message: 'Event is full' });
     }

@@ -30,3 +30,39 @@ export const OpportunityQuerySchema = PaginationQuerySchema.extend({
   relevantForMe: z.coerce.boolean().optional(),
 });
 export type OpportunityQuery = z.infer<typeof OpportunityQuerySchema>;
+
+// ---------------------------------------------------------------------------
+// Opportunity applications (internal application flow)
+// ---------------------------------------------------------------------------
+
+export const OpportunityApplicationStatusSchema = z.enum([
+  'NEW',
+  'REVIEWED',
+  'ACCEPTED',
+  'REJECTED',
+  'WITHDRAWN',
+]);
+export type OpportunityApplicationStatus = z.infer<typeof OpportunityApplicationStatusSchema>;
+
+export const ApplyOpportunityDtoSchema = z.object({
+  coverLetter: z.string().max(4000).optional(),
+  cvUrl: z.string().url().optional(),
+  /** Required: KVKK acknowledgement that admins will see profile fields. */
+  acknowledgedDataNotice: z.literal(true),
+});
+export type ApplyOpportunityDto = z.infer<typeof ApplyOpportunityDtoSchema>;
+
+export const UpdateOpportunityApplicationDtoSchema = z.object({
+  status: z.enum(['NEW', 'REVIEWED', 'ACCEPTED', 'REJECTED']),
+  adminNote: z.string().max(2000).optional(),
+});
+export type UpdateOpportunityApplicationDto = z.infer<typeof UpdateOpportunityApplicationDtoSchema>;
+
+export const AdminOpportunityApplicationsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(200).default(50),
+  status: OpportunityApplicationStatusSchema.optional(),
+});
+export type AdminOpportunityApplicationsQuery = z.infer<
+  typeof AdminOpportunityApplicationsQuerySchema
+>;

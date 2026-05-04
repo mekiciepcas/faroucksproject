@@ -1,11 +1,13 @@
 import { Body, Controller, Get, Param, Post, UsePipes } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
+  MentorshipProgressDtoSchema,
   RateMentorshipDtoSchema,
   RegisterMentorDtoSchema,
   RequestMentorshipDtoSchema,
 } from '@alumni/types';
 import type {
+  MentorshipProgressDto,
   RateMentorshipDto,
   RegisterMentorDto,
   RequestMentorshipDto,
@@ -43,13 +45,19 @@ export class MentoringController {
     return this.mentoring.myRequests(user.id);
   }
 
-  @Post('requests/:id/rate')
-  @UsePipes(new ZodValidationPipe(RateMentorshipDtoSchema))
-  rate(
+  @Post('requests/:id/progress')
+  @UsePipes(new ZodValidationPipe(MentorshipProgressDtoSchema))
+  addProgress(
     @CurrentUser() user: RequestUser,
     @Param('id') id: string,
-    @Body() dto: RateMentorshipDto,
+    @Body() dto: MentorshipProgressDto,
   ) {
+    return this.mentoring.addProgress(id, user.id, dto.body);
+  }
+
+  @Post('requests/:id/rate')
+  @UsePipes(new ZodValidationPipe(RateMentorshipDtoSchema))
+  rate(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: RateMentorshipDto) {
     return this.mentoring.rate(id, user.id, dto.rating, dto.feedback);
   }
 }

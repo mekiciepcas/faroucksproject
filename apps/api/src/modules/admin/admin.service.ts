@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { stringify as csvStringify } from 'csv-stringify/sync';
 
 import { MailService } from '../mail/mail.service';
@@ -8,6 +8,14 @@ import { SettingsService } from '../settings/settings.service';
 
 @Injectable()
 export class AdminService {
+  /**
+   * In-memory de-dup window for noisy "view list" audit entries.
+   * Key: `${action}:${actorId}:${entityId}` -> last write epoch ms.
+   * The window is small enough that a process restart simply re-enables logging.
+   */
+  private readonly recentViewLogs = new Map<string, number>();
+  private readonly VIEW_LOG_WINDOW_MS = 60_000;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
@@ -15,7 +23,12 @@ export class AdminService {
     private readonly settings: SettingsService,
   ) {}
 
-  async users(args: { page: number; pageSize: number; status?: 'PENDING' | 'ACTIVE' | 'SUSPENDED'; q?: string }) {
+  async users(args: {
+    page: number;
+    pageSize: number;
+    status?: 'PENDING' | 'ACTIVE' | 'SUSPENDED';
+    q?: string;
+  }) {
     const where = {
       deletedAt: null,
       ...(args.status ? { status: args.status } : {}),
@@ -71,7 +84,7 @@ export class AdminService {
       type: 'account_approved',
       title: 'Compte validé',
       body: 'Votre compte a été validé. Bienvenue dans le réseau !',
-      targetUrl: '/dashboard',
+      targetUrl: '/home',
     });
     await this.mail.send({
       to: u.email,
@@ -114,6 +127,245 @@ export class AdminService {
       pendingPaymentsCount,
       byMonth: Array.from(byMonthMap.entries()).map(([month, v]) => ({ month, ...v })),
     };
+  }
+
+  async eventRegistrations(
+    actorId: string,
+    eventId: string,
+    args: { page: number; pageSize: number; status?: 'REGISTERED' | 'CANCELLED' | 'ATTENDED' },
+  ) {
+    const event = await this.prisma.event.findUnique({ where: { id: eventId } });
+    if (!event) throw new NotFoundException('Event not found');
+
+    const where = {
+      eventId,
+      ...(args.status ? { status: args.status } : {}),
+    };
+
+    const [total, items] = await this.prisma.$transaction([
+      this.prisma.eventRegistration.count({ where }),
+      this.prisma.eventRegistration.findMany({
+        where,
+        skip: (args.page - 1) * args.pageSize,
+        take: args.pageSize,
+        orderBy: { createdAt: 'desc' },
+        include: { user: { include: { profile: true } } },
+      }),
+    ]);
+
+    await this.audit(actorId, 'EVENT_REGISTRATIONS_VIEW', 'event', eventId, { count: total });
+
+    return {
+      event: {
+        id: event.id,
+        title: event.title,
+        startsAt: event.startsAt.toISOString(),
+        capacity: event.capacity,
+      },
+      registrations: items.map((r) => {
+        const profile = r.user.profile;
+        const phoneShared = profile?.phoneVisibility !== 'HIDDEN';
+        return {
+          id: r.id,
+          status: r.status,
+          createdAt: r.createdAt.toISOString(),
+          notes: r.notes ?? null,
+          user: {
+            id: r.user.id,
+            fullName: `${r.user.firstName} ${r.user.lastName}`.trim(),
+            email: r.user.email,
+            photoUrl: profile?.photoUrl ?? null,
+            program: profile?.program ?? null,
+            graduationYear: profile?.graduationYear ?? null,
+            fieldOfStudy: profile?.fieldOfStudy ?? null,
+            country: profile?.country ?? null,
+            phone: phoneShared ? (profile?.phone ?? null) : null,
+            phoneShared,
+          },
+        };
+      }),
+      page: args.page,
+      pageSize: args.pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / args.pageSize)),
+    };
+  }
+
+  async exportEventRegistrationsCsv(actorId: string, eventId?: string): Promise<string> {
+    const where = eventId ? { eventId } : {};
+    const rows = await this.prisma.eventRegistration.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: { event: true, user: { include: { profile: true } } },
+    });
+    await this.audit(actorId, 'EVENT_REGISTRATIONS_EXPORT', 'event', eventId ?? 'all', {
+      count: rows.length,
+    });
+    return csvStringify(
+      rows.map((r) => {
+        const phoneShared = r.user.profile?.phoneVisibility !== 'HIDDEN';
+        return {
+          eventId: r.eventId,
+          eventTitle: r.event.title,
+          eventStartsAt: r.event.startsAt.toISOString(),
+          registrationId: r.id,
+          registrationStatus: r.status,
+          registeredAt: r.createdAt.toISOString(),
+          userId: r.userId,
+          fullName: `${r.user.firstName} ${r.user.lastName}`.trim(),
+          email: r.user.email,
+          phone: phoneShared ? (r.user.profile?.phone ?? '') : '',
+          program: r.user.profile?.program ?? '',
+          graduationYear: r.user.profile?.graduationYear ?? '',
+          fieldOfStudy: r.user.profile?.fieldOfStudy ?? '',
+          country: r.user.profile?.country ?? '',
+        };
+      }),
+      { header: true },
+    );
+  }
+
+  async opportunityApplications(
+    actorId: string,
+    opportunityId: string,
+    args: {
+      page: number;
+      pageSize: number;
+      status?: 'NEW' | 'REVIEWED' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN';
+    },
+  ) {
+    const opportunity = await this.prisma.opportunity.findUnique({ where: { id: opportunityId } });
+    if (!opportunity) throw new NotFoundException('Opportunity not found');
+
+    const where = {
+      opportunityId,
+      ...(args.status ? { status: args.status } : {}),
+    };
+
+    const [total, items] = await this.prisma.$transaction([
+      this.prisma.opportunityApplication.count({ where }),
+      this.prisma.opportunityApplication.findMany({
+        where,
+        skip: (args.page - 1) * args.pageSize,
+        take: args.pageSize,
+        orderBy: { createdAt: 'desc' },
+        include: { user: { include: { profile: true } } },
+      }),
+    ]);
+
+    await this.audit(actorId, 'OPP_APP_VIEW_LIST', 'opportunity', opportunityId, { count: total });
+
+    return {
+      opportunity: {
+        id: opportunity.id,
+        title: opportunity.title,
+        company: opportunity.company,
+        type: opportunity.type,
+      },
+      items: items.map((a) => ({
+        id: a.id,
+        status: a.status,
+        createdAt: a.createdAt.toISOString(),
+        coverLetter: a.coverLetter,
+        cvUrl: a.cvUrl,
+        adminNote: a.adminNote,
+        reviewedAt: a.reviewedAt?.toISOString() ?? null,
+        snapshot: a.snapshot,
+        user: {
+          id: a.user.id,
+          fullName: `${a.user.firstName} ${a.user.lastName}`.trim(),
+          email: a.user.email,
+          photoUrl: a.user.profile?.photoUrl ?? null,
+        },
+      })),
+      page: args.page,
+      pageSize: args.pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / args.pageSize)),
+    };
+  }
+
+  async updateOpportunityApplicationStatus(
+    actorId: string,
+    applicationId: string,
+    next: 'NEW' | 'REVIEWED' | 'ACCEPTED' | 'REJECTED',
+    adminNote?: string,
+  ) {
+    const application = await this.prisma.opportunityApplication.findUnique({
+      where: { id: applicationId },
+      include: { user: true, opportunity: true },
+    });
+    if (!application) throw new NotFoundException('Application not found');
+    const previous = application.status;
+    const updated = await this.prisma.opportunityApplication.update({
+      where: { id: applicationId },
+      data: {
+        status: next,
+        adminNote: adminNote !== undefined ? adminNote : undefined,
+        reviewedById: actorId,
+        reviewedAt: new Date(),
+      },
+    });
+    await this.audit(actorId, 'OPP_APP_STATUS_UPDATE', 'opportunity_application', applicationId, {
+      previous,
+      next,
+    });
+    if (previous !== next) {
+      await this.notifications.create(application.userId, {
+        type: 'opportunity_application_update',
+        title: `Başvuru durumunuz güncellendi: ${next}`,
+        body: `« ${application.opportunity.title} » başvurunuz ${next} olarak işaretlendi.`,
+        targetUrl: `/opportunities/${application.opportunityId}`,
+      });
+      await this.mail.send({
+        to: application.user.email,
+        subject: `Başvurunuz güncellendi – ${application.opportunity.title}`,
+        text: `Başvurunuzun yeni durumu: ${next}.${adminNote ? `\n\nNot: ${adminNote}` : ''}`,
+        html: `<p>Başvurunuzun yeni durumu: <strong>${next}</strong>.</p>${adminNote ? `<p>Not: ${adminNote}</p>` : ''}`,
+      });
+    }
+    return {
+      id: updated.id,
+      status: updated.status,
+      adminNote: updated.adminNote,
+      reviewedAt: updated.reviewedAt?.toISOString() ?? null,
+    };
+  }
+
+  async exportOpportunityApplicationsCsv(actorId: string, opportunityId?: string): Promise<string> {
+    const where = opportunityId ? { opportunityId } : {};
+    const rows = await this.prisma.opportunityApplication.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: { opportunity: true, user: { include: { profile: true } } },
+    });
+    await this.audit(actorId, 'OPP_APP_EXPORT', 'opportunity', opportunityId ?? 'all', {
+      count: rows.length,
+    });
+    return csvStringify(
+      rows.map((r) => {
+        const phoneShared = r.user.profile?.phoneVisibility !== 'HIDDEN';
+        return {
+          opportunityId: r.opportunityId,
+          opportunityTitle: r.opportunity.title,
+          applicationId: r.id,
+          status: r.status,
+          createdAt: r.createdAt.toISOString(),
+          userId: r.userId,
+          fullName: `${r.user.firstName} ${r.user.lastName}`.trim(),
+          email: r.user.email,
+          phone: phoneShared ? (r.user.profile?.phone ?? '') : '',
+          program: r.user.profile?.program ?? '',
+          graduationYear: r.user.profile?.graduationYear ?? '',
+          fieldOfStudy: r.user.profile?.fieldOfStudy ?? '',
+          country: r.user.profile?.country ?? '',
+          coverLetter: r.coverLetter ?? '',
+          cvUrl: r.cvUrl ?? '',
+          adminNote: r.adminNote ?? '',
+        };
+      }),
+      { header: true },
+    );
   }
 
   async exportCsv(entity: 'members' | 'payments' | 'opportunities' | 'events'): Promise<string> {
@@ -160,7 +412,13 @@ export class AdminService {
         take: args.pageSize,
       }),
     ]);
-    return { items, total, page: args.page, pageSize: args.pageSize, totalPages: Math.max(1, Math.ceil(total / args.pageSize)) };
+    return {
+      items,
+      total,
+      page: args.page,
+      pageSize: args.pageSize,
+      totalPages: Math.max(1, Math.ceil(total / args.pageSize)),
+    };
   }
 
   /** Update a single AppSetting value (FSD §10 - editable from admin without redeploy). */
@@ -170,7 +428,56 @@ export class AdminService {
     return { ok: true as const };
   }
 
-  private async audit(actorId: string, action: string, entity: string, entityId: string, meta?: unknown) {
+  async updateEventPostEvent(
+    actorId: string,
+    eventId: string,
+    dto: { postEventSummary?: string | null; postEventPhotoUrls?: string[] },
+  ) {
+    const ev = await this.prisma.event.findUnique({ where: { id: eventId } });
+    if (!ev) throw new NotFoundException('Event not found');
+    const updated = await this.prisma.event.update({
+      where: { id: eventId },
+      data: {
+        postEventSummary: dto.postEventSummary !== undefined ? dto.postEventSummary : undefined,
+        postEventPhotoUrls:
+          dto.postEventPhotoUrls !== undefined ? dto.postEventPhotoUrls : undefined,
+      },
+    });
+    await this.audit(actorId, 'EVENT_POST_EVENT_UPDATE', 'event', eventId, {
+      hasSummary: !!dto.postEventSummary,
+      photoCount: dto.postEventPhotoUrls?.length,
+    });
+    return {
+      id: updated.id,
+      postEventSummary: updated.postEventSummary,
+      postEventPhotoUrls: updated.postEventPhotoUrls,
+    };
+  }
+
+  private async audit(
+    actorId: string,
+    action: string,
+    entity: string,
+    entityId: string,
+    meta?: unknown,
+  ) {
+    // Cheap de-dup for the few high-frequency "view list" actions: most admin
+    // dashboards re-poll the same screen many times per minute and a row per
+    // poll is pure noise. Sensitive mutations (status updates, exports, etc.)
+    // are not throttled.
+    if (action.endsWith('_VIEW_LIST') || action.endsWith('_VIEW')) {
+      const key = `${action}:${actorId}:${entityId}`;
+      const last = this.recentViewLogs.get(key) ?? 0;
+      const now = Date.now();
+      if (now - last < this.VIEW_LOG_WINDOW_MS) return;
+      this.recentViewLogs.set(key, now);
+      // Cap the map to avoid unbounded growth in long-running processes.
+      if (this.recentViewLogs.size > 5_000) {
+        for (const [k, ts] of this.recentViewLogs) {
+          if (now - ts > this.VIEW_LOG_WINDOW_MS) this.recentViewLogs.delete(k);
+        }
+      }
+    }
     await this.prisma.auditLog.create({
       data: { actorId, action, entity, entityId, meta: (meta as never) ?? undefined },
     });

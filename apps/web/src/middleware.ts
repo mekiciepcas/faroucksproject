@@ -5,7 +5,10 @@ import { routing } from './i18n/routing';
 
 const intl = createMiddleware(routing);
 
-const PROTECTED_PATTERNS = [/^\/[a-z]{2}\/(dashboard|directory|opportunities|events|mentoring|payments|profile|notifications|admin)/, /^\/(dashboard|directory|opportunities|events|mentoring|payments|profile|notifications|admin)/];
+const PROTECTED_PATTERNS = [
+  /^\/[a-z]{2}\/(home|dashboard|directory|opportunities|events|mentoring|payments|profile|notifications|news|admin|network|messages|feed)(\/|$)/,
+  /^\/(home|dashboard|directory|opportunities|events|mentoring|payments|profile|notifications|news|admin|network|messages|feed)(\/|$)/,
+];
 const ADMIN_PATTERNS = [/^\/[a-z]{2}\/admin/, /^\/admin/];
 
 export default function middleware(req: NextRequest) {

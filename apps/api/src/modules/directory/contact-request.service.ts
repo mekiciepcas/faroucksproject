@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 
+import { getPublicWebUrl } from '../../config/public-url';
 import { MailService } from '../mail/mail.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -38,7 +39,7 @@ export class ContactRequestService {
       targetUrl: `/directory/${fromUserId}`,
     });
 
-    const base = process.env.PUBLIC_WEB_URL ?? 'http://localhost:3000';
+    const base = getPublicWebUrl();
     await this.mail.send({
       to: recipient.email,
       subject: 'Nouveau message via le réseau Alumni 2iE',

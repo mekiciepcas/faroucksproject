@@ -2,7 +2,7 @@
  * Domain constants shared across web, mobile, and api.
  */
 
-export const SUPPORTED_LOCALES = ['fr', 'en'] as const;
+export const SUPPORTED_LOCALES = ['fr', 'en', 'tr'] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'fr';
 
@@ -69,9 +69,32 @@ export const KPI_TARGETS = {
 
 /** Common African + diaspora countries for filters; ISO-3166-1 alpha-2. */
 export const COMMON_COUNTRIES = [
-  'CI', 'BF', 'SN', 'ML', 'TG', 'BJ', 'NE', 'CM', 'GA', 'CG', 'CD',
-  'GH', 'NG', 'MA', 'TN', 'DZ', 'EG', 'KE', 'RW',
-  'FR', 'BE', 'CH', 'DE', 'GB', 'CA', 'US',
+  'CI',
+  'BF',
+  'SN',
+  'ML',
+  'TG',
+  'BJ',
+  'NE',
+  'CM',
+  'GA',
+  'CG',
+  'CD',
+  'GH',
+  'NG',
+  'MA',
+  'TN',
+  'DZ',
+  'EG',
+  'KE',
+  'RW',
+  'FR',
+  'BE',
+  'CH',
+  'DE',
+  'GB',
+  'CA',
+  'US',
 ] as const;
 
 export const SECTORS = [

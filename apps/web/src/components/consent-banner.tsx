@@ -1,11 +1,14 @@
 'use client';
 
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+
+import { Link } from '@/i18n/routing';
 
 const KEY = 'alumni-consent-v1';
 
 export function ConsentBanner() {
+  const t = useTranslations('consent');
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
@@ -22,11 +25,9 @@ export function ConsentBanner() {
       className="fixed bottom-4 inset-x-4 md:left-auto md:right-4 md:max-w-md z-40 card border-brand-green/40"
     >
       <p className="text-sm text-ink-2">
-        Nous utilisons des cookies essentiels pour assurer le fonctionnement de la plateforme et garantir la sécurité de votre session.
-        Aucune donnée n&rsquo;est partagée avec des tiers à des fins publicitaires.
-        {' '}
+        {t('body')}{' '}
         <Link href="/legal/privacy" className="text-brand-green underline">
-          En savoir plus
+          {t('learnMore')}
         </Link>
         .
       </p>
@@ -35,11 +36,14 @@ export function ConsentBanner() {
           type="button"
           className="btn-primary text-sm"
           onClick={() => {
-            localStorage.setItem(KEY, JSON.stringify({ accepted: true, at: new Date().toISOString() }));
+            localStorage.setItem(
+              KEY,
+              JSON.stringify({ accepted: true, at: new Date().toISOString() }),
+            );
             setShown(false);
           }}
         >
-          J&rsquo;accepte
+          {t('accept')}
         </button>
       </div>
     </div>

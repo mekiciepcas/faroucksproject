@@ -23,6 +23,11 @@ export const RateMentorshipDtoSchema = z.object({
 });
 export type RateMentorshipDto = z.infer<typeof RateMentorshipDtoSchema>;
 
+export const MentorshipProgressDtoSchema = z.object({
+  body: z.string().min(3).max(2000),
+});
+export type MentorshipProgressDto = z.infer<typeof MentorshipProgressDtoSchema>;
+
 /** Used by the enriched Mentoring screen (FSD Reco. 3). */
 export const MentoringOverviewSchema = z.object({
   totalMentors: z.number().int(),

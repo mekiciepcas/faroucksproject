@@ -19,7 +19,10 @@ async function main() {
   console.log('Seeding AppSettings (FSD §10 - AG-dependent values)…');
 
   // FSD Expert Note 1: network name to be validated at AG.
-  await upsertSetting('network_name', 'Réseau des Alumni 2iE & EIER-ESTHER (Chapitre Côte d\u2019Ivoire)');
+  await upsertSetting(
+    'network_name',
+    'Réseau des Alumni 2iE & EIER-ESTHER (Chapitre Côte d\u2019Ivoire)',
+  );
   // FSD Expert Note 2: membership fee stays null until AG vote.
   await upsertSetting('membership_fee_fcfa', null);
   await upsertSetting('gala_ticket_fcfa', null);
@@ -64,10 +67,10 @@ async function main() {
 
   // Seed an "AG" event
   const ag = await prisma.event.upsert({
-    where: { id: '00000000-0000-0000-0000-00000000ag01' },
+    where: { id: '00000000-0000-4000-8000-000000000001' },
     update: {},
     create: {
-      id: '00000000-0000-0000-0000-00000000ag01',
+      id: '00000000-0000-4000-8000-000000000001',
       title: 'Constituent General Assembly',
       type: 'AG',
       startsAt: new Date('2026-09-19T09:00:00+00:00'),
@@ -81,10 +84,10 @@ async function main() {
 
   // Seed Gala
   await prisma.event.upsert({
-    where: { id: '00000000-0000-0000-0000-0000000gala1' },
+    where: { id: '00000000-0000-4000-8000-000000000002' },
     update: {},
     create: {
-      id: '00000000-0000-0000-0000-0000000gala1',
+      id: '00000000-0000-4000-8000-000000000002',
       title: 'Launch Gala',
       type: 'GALA',
       startsAt: new Date('2026-11-28T19:00:00+00:00'),
@@ -96,6 +99,47 @@ async function main() {
   });
 
   console.log(`Seeded events: AG=${ag.id}`);
+
+  await prisma.news.upsert({
+    where: { slug: 'bienvenue-reseau-alumni' },
+    update: {},
+    create: {
+      authorId: admin.id,
+      title: 'Bienvenue sur le réseau Alumni 2iE & EIER-ESTHER',
+      slug: 'bienvenue-reseau-alumni',
+      body: 'Le portail est ouvert : annuaire, opportunités, événements et mentorat sont disponibles pour les membres actifs.\n\nConsultez les actualités sur votre tableau de bord.',
+      publishedAt: new Date(),
+    },
+  });
+
+  await prisma.news.upsert({
+    where: { slug: 'assemblee-generale-2026' },
+    update: {},
+    create: {
+      authorId: admin.id,
+      title: 'Assemblée générale constitutive — 19 septembre 2026',
+      slug: 'assemblee-generale-2026',
+      body: 'Rendez-vous à Abidjan pour valider les statuts, le bureau et la cotisation annuelle. Inscription aux événements à venir dans l’onglet Événements.',
+      publishedAt: new Date(),
+    },
+  });
+
+  await prisma.event.create({
+    data: {
+      title: 'Webinaire réseau (replay)',
+      type: 'WEBINAR',
+      startsAt: new Date('2025-11-10T14:00:00+00:00'),
+      endsAt: new Date('2025-11-10T15:30:00+00:00'),
+      location: 'En ligne',
+      onlineUrl: 'https://meet.google.com/lookup/example-alumni-webinar',
+      description: 'Session d’information sur le portail alumni (données de démonstration).',
+      organizerId: admin.id,
+      postEventSummary:
+        'Compte-rendu : présentation du tableau de bord, de l’annuaire et des opportunités. Questions / réponses en fin de session.',
+      postEventPhotoUrls: [],
+    },
+  });
+
   console.log('Seed complete.');
 }
 

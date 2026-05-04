@@ -4,6 +4,7 @@ import { DirectoryQuerySchema } from '@alumni/types';
 import type { DirectoryQuery } from '@alumni/types';
 
 import { CurrentUser, type RequestUser } from '../../common/decorators/current-user.decorator';
+import { Public } from '../../common/decorators/public.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { DirectoryService } from './directory.service';
 
@@ -13,9 +14,16 @@ import { DirectoryService } from './directory.service';
 export class DirectoryController {
   constructor(private readonly directory: DirectoryService) {}
 
+  /** Public aggregate stats used on the landing page; safe to expose. */
+  @Public()
   @Get('stats')
   stats() {
     return this.directory.stats();
+  }
+
+  @Get('map')
+  map(@CurrentUser() user: RequestUser) {
+    return this.directory.mapAggregates(user.id);
   }
 
   @Get()

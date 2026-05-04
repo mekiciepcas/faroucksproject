@@ -21,6 +21,7 @@ export const ProfileSchema = z.object({
   linkedinUrl: z.string().url().nullable(),
   websiteUrl: z.string().url().nullable(),
   lowBandwidthMode: z.boolean(),
+  opportunityAlertsEmail: z.boolean(),
   createdAt: z.string().datetime({ offset: true }),
   updatedAt: z.string().datetime({ offset: true }),
 });
@@ -51,6 +52,8 @@ export const UpdatePrivacyDtoSchema = z.object({
   emailVisibility: VisibilitySchema.optional(),
   openToMentoring: z.boolean().optional(),
   lowBandwidthMode: z.boolean().optional(),
+  /** E-mail when a matching opportunity is posted (FSD §4.3). */
+  opportunityAlertsEmail: z.boolean().optional(),
 });
 export type UpdatePrivacyDto = z.infer<typeof UpdatePrivacyDtoSchema>;
 
@@ -68,5 +71,7 @@ export const PublicProfileSchema = ProfileSchema.omit({
   phone: z.string().nullable(),
   /** Always null in API responses; use masked-email contact flow instead. */
   email: z.null(),
+  /** True if the viewer is connected to this member (1st degree). */
+  isConnected: z.boolean().optional(),
 });
 export type PublicProfile = z.infer<typeof PublicProfileSchema>;

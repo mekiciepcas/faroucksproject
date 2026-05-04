@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./fr": "./src/fr.json",
-    "./en": "./src/en.json"
+    "./en": "./src/en.json",
+    "./tr": "./src/tr.json"
   },
   "scripts": {
     "lint": "eslint src --ext .ts",
